@@ -5,19 +5,21 @@ import type { AisleKey } from '../types';
 import { newId } from '../logic/id';
 import { AISLES, groupByAisle, guessAisle, normalizeName } from '../logic/shopping';
 import { Empty, Section } from '../components/ui';
+import emptyShopping from '../assets/empty-shopping.webp';
 import { ProposalCard, ProposalEditor } from '../components/Proposals';
 import { openProposals } from '../logic/proposals';
+import { Translated } from '../components/Translated';
 
 export function Spesa() {
   const { state, update } = useStore();
-  const { t, locale } = useI18n();
+  const { t, locale, lang } = useI18n();
   const [tab, setTab] = useState<'lista' | 'dispensa'>('lista');
   const [name, setName] = useState('');
   const [qty, setQty] = useState('');
   const [aisle, setAisle] = useState<AisleKey | 'auto'>('auto');
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
   const [proposing, setProposing] = useState(false);
-  const proposals = openProposals(state);
+  const proposals = openProposals(state, 'shopping');
 
   const sameName = (a: string, b: string) => normalizeName(a) === normalizeName(b);
 
@@ -28,7 +30,7 @@ export function Spesa() {
     if (tab === 'lista') {
       if (state.shopping.some((s) => !s.checked && sameName(s.name, n))) return setMsg({ text: t('e_in_list', { x: n }), error: true });
       const inPantry = state.pantry.some((p) => sameName(p.name, n));
-      update((s) => ({ ...s, shopping: [...s.shopping, { id: newId(), name: n, qty: qty.trim(), aisle: aisle === 'auto' ? guessAisle(n) : aisle, checked: false }] }));
+      update((s) => ({ ...s, shopping: [...s.shopping, { id: newId(), name: n, qty: qty.trim(), aisle: aisle === 'auto' ? guessAisle(n) : aisle, checked: false, lang }] }));
       setMsg(inPantry ? { text: t('w_in_pantry', { x: n }), error: false } : null);
     } else {
       if (state.pantry.some((p) => sameName(p.name, n))) return setMsg({ text: t('e_in_pantry', { x: n }), error: true });
@@ -126,7 +128,9 @@ export function Spesa() {
           }
         >
           {state.shopping.length === 0 ? (
-            <Empty icon="🛒">{t('empty_list')}</Empty>
+            <Empty icon="🛒" img={emptyShopping}>
+              {t('empty_list')}
+            </Empty>
           ) : (
             groupByAisle(state.shopping).map(([a, items]) => (
               <div key={a} className="aisle">
@@ -137,7 +141,7 @@ export function Spesa() {
                       <label className="check grow">
                         <input type="checkbox" checked={i.checked} onChange={() => toggle(i.id)} />
                         <span className={i.checked ? 'strike' : ''}>
-                          {i.name} {i.qty && <span className="muted">· {i.qty}</span>}
+                          <Translated text={i.name} from={i.lang} /> {i.qty && <span className="muted">· {i.qty}</span>}
                         </span>
                       </label>
                       <button className="icon-btn" onClick={() => removeItem(i.id)} aria-label={t('remove_x', { x: i.name })}>

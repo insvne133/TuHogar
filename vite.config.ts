@@ -8,6 +8,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
+      // Anche le illustrazioni devono funzionare senza internet.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,webp}'] },
       manifest: {
         name: 'TuHogar · gestione della casa',
         short_name: 'TuHogar',

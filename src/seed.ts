@@ -21,6 +21,7 @@ export function createEmpty(lang: Lang = 'it'): AppState {
     proposals: [],
     approvals: [],
     comments: [],
+    events: [],
     settings: { hue: 265, mode: 'dark', meId: ME_ID, notifications: false, householdName: '', onboarded: false },
   };
 }

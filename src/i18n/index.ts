@@ -52,27 +52,102 @@ interface TranslatorStatic {
   create(opts: { sourceLanguage: string; targetLanguage: string }): Promise<TranslatorLike>;
 }
 
-const TIMEOUT_MS = 8000;
+const BROWSER_TIMEOUT_MS = 4000;
+const SERVICE_TIMEOUT_MS = 8000;
+const CACHE_KEY = 'tuhogar:tr';
+const CACHE_MAX = 400;
 
-/**
- * Traduce con il traduttore integrato nel browser (gratis, sul dispositivo, Chrome ed Edge recenti).
- * Restituisce null se non è disponibile o non risponde entro 8 secondi: allora si usa Google Traduttore.
- */
-export async function translateText(text: string, from: Lang, to: Lang, timeoutMs = TIMEOUT_MS): Promise<string | null> {
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  return Promise.race([p.catch(() => null), timeout]).finally(() => clearTimeout(timer));
+}
+
+/** Traduttore integrato nel browser (Chrome ed Edge recenti): gratis e sul dispositivo. */
+async function browserTranslate(text: string, from: Lang, to: Lang, ms: number): Promise<string | null> {
   const T = (globalThis as unknown as { Translator?: TranslatorStatic }).Translator;
   if (!T?.create) return null;
   const opts = { sourceLanguage: from, targetLanguage: to };
-  const work = (async () => {
-    if (T.availability && (await T.availability(opts)) === 'unavailable') return null;
-    const tr = await T.create(opts);
-    return await tr.translate(text);
-  })().catch(() => null);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), timeoutMs);
-  });
-  const out = await Promise.race([work, timeout]);
-  clearTimeout(timer);
+  return withTimeout(
+    (async () => {
+      if (T.availability && (await T.availability(opts)) === 'unavailable') return null;
+      const tr = await T.create(opts);
+      return await tr.translate(text);
+    })(),
+    ms,
+  );
+}
+
+/** Divide i testi lunghi in pezzi da max 450 caratteri (limite del servizio), senza spezzare le frasi se possibile. */
+export function chunks(text: string, max = 450): string[] {
+  if (text.length <= max) return [text];
+  const out: string[] = [];
+  let cur = '';
+  for (const part of text.split(/(?<=[.!?\n])\s+/)) {
+    if ((cur + ' ' + part).trim().length > max && cur) {
+      out.push(cur.trim());
+      cur = '';
+    }
+    if (part.length > max) {
+      for (let i = 0; i < part.length; i += max) out.push(part.slice(i, i + max));
+    } else cur += ' ' + part;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+/** Servizio gratuito MyMemory (funziona anche su iPhone). Limite gratuito giornaliero per dispositivo. */
+async function serviceTranslate(text: string, from: Lang, to: Lang, ms: number): Promise<string | null> {
+  if (typeof fetch === 'undefined' || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
+  const parts: string[] = [];
+  for (const c of chunks(text)) {
+    const url = `https://api.mymemory.translated.net/get?${new URLSearchParams({ q: c, langpair: `${from}|${to}` }).toString()}`;
+    const res = await withTimeout(fetch(url).then((r) => (r.ok ? r.json() : null)), ms);
+    const data = res as { responseStatus?: number | string; responseData?: { translatedText?: string } } | null;
+    const out = data?.responseData?.translatedText;
+    if (!data || Number(data.responseStatus) !== 200 || !out || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(out)) return null;
+    parts.push(decodeEntities(out));
+  }
+  return parts.join(' ');
+}
+
+function decodeEntities(s: string): string {
+  return s.replace(/&#39;|&quot;|&amp;|&lt;|&gt;/g, (m) => ({ '&#39;': "'", '&quot;': '"', '&amp;': '&', '&lt;': '<', '&gt;': '>' })[m] ?? m);
+}
+
+function readCache(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+function writeCache(key: string, value: string) {
+  try {
+    const c = readCache();
+    c[key] = value;
+    const keys = Object.keys(c);
+    for (const k of keys.slice(0, Math.max(0, keys.length - CACHE_MAX))) delete c[k];
+    localStorage.setItem(CACHE_KEY, JSON.stringify(c));
+  } catch {
+    /* memoria piena: la traduzione si rifà la prossima volta */
+  }
+}
+
+/**
+ * Traduce un testo scritto da un coinquilino nella lingua di chi legge.
+ * Ordine: traduzioni già fatte (salvate sul telefono) → traduttore del browser → servizio MyMemory.
+ * Restituisce null se nessuno risponde: allora si mostra un link a Google Traduttore.
+ */
+export async function translateText(text: string, from: Lang, to: Lang, timeoutMs = BROWSER_TIMEOUT_MS): Promise<string | null> {
+  if (from === to || !text.trim()) return text;
+  const key = `${from}|${to}|${text}`;
+  const cached = typeof localStorage !== 'undefined' ? readCache()[key] : undefined;
+  if (cached) return cached;
+  const out = (await browserTranslate(text, from, to, timeoutMs)) ?? (await serviceTranslate(text, from, to, SERVICE_TIMEOUT_MS));
+  if (out && typeof localStorage !== 'undefined') writeCache(key, out);
   return out;
 }
 

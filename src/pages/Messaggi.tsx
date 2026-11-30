@@ -4,6 +4,7 @@ import { useI18n, useMembers } from '../hooks';
 import type { Key } from '../i18n';
 import { newId } from '../logic/id';
 import { Avatar, Empty, ErrorText } from '../components/ui';
+import emptyChat from '../assets/empty-chat.webp';
 import { Translated } from '../components/Translated';
 
 const MAX = 1000;
@@ -42,7 +43,9 @@ export function Messaggi() {
       <p className="notice small">{sync.inviteCode ? t('chat_shared') : t('chat_local')}</p>
       <div className="chat" aria-live="polite">
         {items.length === 0 ? (
-          <Empty icon="💬">{t('empty_chat')}</Empty>
+          <Empty icon="💬" img={emptyChat}>
+            {t('empty_chat')}
+          </Empty>
         ) : (
           items.map(({ m, showDay }) => {
             const who = byId.get(m.authorId);

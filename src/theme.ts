@@ -69,3 +69,35 @@ export function applyTheme(hue: number, mode: ThemeMode) {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', themeVars(hue, mode)['--bg']);
 }
+
+/** Icona della casa nei colori del tema scelto. */
+export function iconSvg(hue: number, mode: ThemeMode): string {
+  const v = themeVars(hue, mode);
+  const bg = mode === 'dark' ? v['--bg'] : v['--surface'];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${bg}"/><path d="M256 108 96 236h44v168h232V236h44z" fill="${v['--accent']}"/><path d="M216 404V300h80v104" fill="${bg}"/><circle cx="256" cy="228" r="26" fill="${bg}"/></svg>`;
+}
+
+let lastIcon = '';
+/** Aggiorna l'icona della scheda e quella per la schermata Home (iPhone) quando cambia il colore. */
+export function applyIcon(hue: number, mode: ThemeMode) {
+  const svg = iconSvg(hue, mode);
+  if (svg === lastIcon) return;
+  lastIcon = svg;
+  const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (icon) icon.href = url;
+  // iPhone vuole un PNG: lo disegno al volo da SVG.
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = 180;
+      c.getContext('2d')?.drawImage(img, 0, 0, 180, 180);
+      const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+      if (apple) apple.href = c.toDataURL('image/png');
+    } catch {
+      /* il browser non permette il disegno: resta l'icona standard */
+    }
+  };
+  img.src = url;
+}

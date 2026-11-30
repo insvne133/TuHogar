@@ -81,19 +81,20 @@ function EditorForm({ proposal, onDone }: { proposal?: Proposal; onDone: () => v
   );
 }
 
-function Comments({ proposal }: { proposal: Proposal }) {
+/** Commenti su una proposta o su una ricetta (targetId). */
+export function Comments({ targetId }: { targetId: string }) {
   const { state, update } = useStore();
   const { t, lang } = useI18n();
   const { byId } = useMembers();
   const [text, setText] = useState('');
   const [error, setError] = useState(false);
-  const list = state.comments.filter((c) => c.proposalId === proposal.id);
+  const list = state.comments.filter((c) => c.proposalId === targetId);
 
   const send = (e: FormEvent) => {
     e.preventDefault();
     const body = text.trim();
     if (!body) return setError(true);
-    update((s) => ({ ...s, comments: [...s.comments, { id: newId(), proposalId: proposal.id, authorId: s.settings.meId, text: body.slice(0, 500), lang, at: new Date().toISOString() }] }));
+    update((s) => ({ ...s, comments: [...s.comments, { id: newId(), proposalId: targetId, authorId: s.settings.meId, text: body.slice(0, 500), lang, at: new Date().toISOString() }] }));
     setText('');
     setError(false);
   };
@@ -132,9 +133,9 @@ function Comments({ proposal }: { proposal: Proposal }) {
 }
 
 /** Card della proposta: in alto in Oggi e in Spesa, con Accetto / Modifico e i commenti. */
-export function ProposalCard({ proposal, compact = false }: { proposal: Proposal; compact?: boolean }) {
+export function ProposalCard({ proposal, compact = false, onEdit }: { proposal: Proposal; compact?: boolean; onEdit?: () => void }) {
   const { state, update } = useStore();
-  const { t, money } = useI18n();
+  const { t, money, date } = useI18n();
   const { byId, name } = useMembers();
   const [editing, setEditing] = useState(false);
   const [showComments, setShowComments] = useState(!compact);
@@ -143,22 +144,42 @@ export function ProposalCard({ proposal, compact = false }: { proposal: Proposal
   const missing = waitingFor(state, proposal);
   const iAccepted = ok.includes(me);
   const nComments = state.comments.filter((c) => c.proposalId === proposal.id).length;
+  const isMenu = (proposal.kind ?? 'shopping') === 'menu';
   const shown = compact ? proposal.items.slice(0, 4) : proposal.items;
+  const menu = proposal.menu ?? [];
+  const menuShown = compact ? menu.slice(0, 4) : menu;
+  const recipeName = (id: string) => state.recipes.find((r) => r.id === id);
 
   return (
     <article className="card proposal" aria-label={t('prop_title')}>
       <header className="proposal-head">
         <span className="proposal-icon" aria-hidden="true">
-          🛒
+          {isMenu ? '🍽' : '🛒'}
         </span>
         <div className="grow">
-          <h3>{t('prop_title')}</h3>
+          <h3>{isMenu ? t('menu_prop_title') : t('prop_title')}</h3>
           <p className="muted small">
             {proposal.editedBy ? t('prop_edited_by', { x: name(proposal.editedBy) }) : t('prop_by', { x: name(proposal.createdBy) })}
           </p>
         </div>
       </header>
 
+      {isMenu ? (
+        <ul className="menu-choices">
+          {menuShown.map((c) => {
+            const r = recipeName(c.recipeId);
+            return (
+              <li key={`${c.date}|${c.meal}`}>
+                <span className="muted small">
+                  {date(c.date)} · {t(`meal_${c.meal}`)}
+                </span>
+                <strong>{r ? <Translated text={r.name} from={r.lang} /> : '—'}</strong>
+              </li>
+            );
+          })}
+          {menuShown.length < menu.length && <li className="muted">+ {menu.length - menuShown.length}</li>}
+        </ul>
+      ) : (
       <ul className="proposal-items">
         {shown.map((i, k) => (
           <li key={k}>
@@ -167,6 +188,7 @@ export function ProposalCard({ proposal, compact = false }: { proposal: Proposal
         ))}
         {shown.length < proposal.items.length && <li className="muted">+ {proposal.items.length - shown.length}</li>}
       </ul>
+      )}
       {proposal.note && (
         <p className="small proposal-note">
           <Translated text={proposal.note} from={proposal.lang} />
@@ -195,7 +217,7 @@ export function ProposalCard({ proposal, compact = false }: { proposal: Proposal
             ✓ {t('prop_accept')}
           </button>
         )}
-        <button className="btn ghost" onClick={() => setEditing(true)}>
+        <button className="btn ghost" onClick={() => (onEdit ? onEdit() : setEditing(true))}>
           ✎ {t('prop_edit')}
         </button>
         <button className="btn ghost" aria-expanded={showComments} onClick={() => setShowComments((v) => !v)}>
@@ -207,8 +229,8 @@ export function ProposalCard({ proposal, compact = false }: { proposal: Proposal
           </button>
         )}
       </div>
-      {showComments && <Comments proposal={proposal} />}
-      <ProposalEditor proposal={proposal} open={editing} onClose={() => setEditing(false)} />
+      {showComments && <Comments targetId={proposal.id} />}
+      {!onEdit && <ProposalEditor proposal={proposal} open={editing} onClose={() => setEditing(false)} />}
     </article>
   );
 }

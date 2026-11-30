@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useStore } from '../store';
 import { LANGS, deviceLang, makeT, type Key, type Lang } from '../i18n';
 import { Chip, ErrorText } from '../components/ui';
+import welcomeImg from '../assets/welcome.webp';
 
 /** Codice invito arrivato con il link «?invito=ABCD1234». */
 function inviteFromUrl(): string {
@@ -21,7 +22,7 @@ export function Benvenuto() {
   const [mode, setMode] = useState<'new' | 'join'>(() => (sync.available && code ? 'join' : 'new'));
   const [name, setName] = useState('');
   const [house, setHouse] = useState('');
-  const [example, setExample] = useState(true);
+  const [example, setExample] = useState(false);
   const [error, setError] = useState<Key | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -44,9 +45,7 @@ export function Benvenuto() {
   return (
     <main className="welcome" lang={lang}>
       <form className="card welcome-card form" onSubmit={submit} noValidate>
-        <span className="logo big" aria-hidden="true">
-          ⌂
-        </span>
+        <img className="welcome-img" src={welcomeImg} alt="" width={1200} height={840} />
         <h1>{t('ob_title')}</h1>
         <p className="muted">{t('ob_sub')}</p>
 

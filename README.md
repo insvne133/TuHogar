@@ -22,25 +22,27 @@ Per installarla sul telefono: aprire il sito → iPhone: Condividi → «Aggiung
 
 | Sezione | Funzioni |
 |---|---|
-| Primo accesso | Ognuno sceglie la propria **lingua madre** (italiano, español, English, français, Deutsch, português); l’app si mostra subito in quella lingua. Si può partire con dati di esempio o vuoti. |
-| Compiti | Bacheca con data, persona, ripetizione (giorno/settimana/mese) e **turni automatici**. Quando un compito è fatto passa in «Compiti completati» (si può rimettere in bacheca o eliminare). Avviso dei compiti di oggi e in ritardo. |
-| Spesa | Lista divisa **per reparto** (riconosciuto da solo, in più lingue) e **dispensa**: «Fatto!» sposta le cose comprate in dispensa; «Finito → lista» le rimette in lista. |
-| Menu | Menu della settimana con **colazione/merenda, pranzo e cena**; ricettario diviso nelle stesse 3 sezioni, con ingredienti e preparazione. Un pulsante aggiunge alla spesa **solo gli ingredienti che mancano**. |
-| Soldi | Entrate e uscite con data e categoria, **grafico del mese**, spese divise in parti uguali, **«chi deve quanto a chi»** con il minor numero di pagamenti, **spese fisse mensili** (affitto, bollette) create da sole ogni mese. |
-| Note | Blocco note con ricerca e note in evidenza. |
-| Chat | Messaggi fra inquilini. Ogni messaggio ricorda in che lingua è scritto: chi parla un’altra lingua preme **«Traduci»**. |
-| Casa condivisa | Opzioni → «Condividi questa casa» crea un codice invito (es. `7HLF-BXKM`) e un link da mandare. Chi lo riceve sceglie «Ho un codice invito», nome e lingua, e scarica tutta la casa. Compiti, spesa, menu, soldi, note e chat arrivano a tutti in tempo reale. «Scollega questo telefono» lo toglie dalla condivisione. |
-| Impostazioni | Tema **scuro** (predefinito) o chiaro, colore scelto con la **ruota della tonalità** (o colori rapidi); persone di casa con la loro lingua; «Io sono» per cambiare persona su un telefono condiviso; calendario, promemoria e backup. |
+| Primo accesso | Ognuno sceglie la propria **lingua madre** (lingue principali: italiano ed español; anche English, français, Deutsch, português): tutta l’app è in quella lingua. Si crea una casa nuova o si entra con un **codice invito**. |
+| 🏠 Oggi | Proposte da approvare in alto, compiti di oggi, compiti nuovi degli altri («Nuovo da …»), chi deve a chi, ultimi messaggi. |
+| ✅ Compiti | Bacheca con data, persona, ripetizione e **turni automatici**; i fatti vanno in «Compiti completati». |
+| 🛒 Spesa | **Proposta di spesa** in alto a tutti: «Accetto» o «Modifico» (si ripropone e le approvazioni ripartono), **commenti**; quando tutti accettano i prodotti entrano nella lista. Lista per reparto e dispensa. |
+| 🍽 Menu | **Menu della settimana** (colazione/merenda, pranzo, cena) scelto con una proposta che tutti accettano o modificano; ricettario con **commenti** su ogni ricetta; ingredienti mancanti nella spesa con un tocco. |
+| 💶 Soldi | Entrate e uscite, grafico, spese divise, «chi deve quanto a chi», spese fisse mensili. |
+| ☰ Altro | 📅 **Calendario di casa** (ognuno segna i suoi impegni e vede quelli degli altri), 🗒 Note, 💬 Chat, 🛟 Assistenza (email + domande frequenti), ⚙️ Opzioni. |
+| Opzioni | Tema scuro/chiaro e **ruota della tonalità**: cambia i colori di tutta l’app **e l’icona**; persone e lingue; casa condivisa; calendario e backup. |
+
+### Abbattere la barriera della lingua
+
+Ognuno scrive nella propria lingua; **sotto ogni testo scritto da un altro** (messaggi, commenti, compiti, proposte, ricette, note, impegni) compare la traduzione nella lingua di chi legge.
+1. Prima si usano le traduzioni già fatte (salvate sul telefono).
+2. Poi il traduttore integrato nel browser (Chrome/Edge: gratis e sul dispositivo).
+3. Altrimenti il servizio gratuito **MyMemory** (funziona anche su iPhone; il testo da tradurre viene inviato a quel servizio; limite gratuito giornaliero).
+4. Se nessuno risponde, compare il link «Traduci ↗» a Google Traduttore. Nessuna traduzione inventata.
 
 ### Calendario Apple e Google
 
 - **Esporta nel calendario** crea un file `.ics` con i compiti datati e le voci fisse mensili: si apre con Calendario Apple e si importa in Google Calendar (Impostazioni → Importa).
 - Ogni compito con data ha il pulsante 📅 che lo apre già compilato in Google Calendar.
-
-### Traduzione della chat (gratis)
-
-1. Se il browser ha il traduttore integrato (Chrome ed Edge recenti), la traduzione avviene sul dispositivo, senza inviare il testo a nessuno.
-2. Altrimenti, o se non risponde entro 8 secondi, compare il link **Google Translate ↗**, che apre il messaggio già tradotto in una nuova scheda.
 
 ## Cosa non fa (ancora)
 
@@ -53,7 +55,7 @@ Per installarla sul telefono: aprire il sito → iPhone: Condividi → «Aggiung
 
 ## Dati di esempio e reset
 
-- Al primo accesso la casella «Inizia con dati di esempio» carica ricette, compiti, spesa, movimenti e un messaggio in un’altra lingua.
+- Al primo accesso la casella «Inizia con dati di esempio» (spenta di base) carica ricette, compiti, spesa, movimenti e un messaggio in un’altra lingua, già nella lingua scelta. Nota: crea anche «Sam», persona di esempio senza telefono: in una casa vera va tolta, altrimenti le proposte aspettano il suo «Accetto».
 - Impostazioni → **Ricomincia da capo** cancella tutto e torna al primo accesso.
 - Impostazioni → **Esporta / Ripristina backup** salva o ricarica tutti i dati in un file `.json`.
 
@@ -64,6 +66,10 @@ Per installarla sul telefono: aprire il sito → iPhone: Condividi → «Aggiung
 - **Database** (Supabase, tabelle `tuhogar_*`): una riga per ogni elemento (compito, ricetta, messaggio…). Le regole RLS fanno vedere a ogni telefono solo la propria casa. Lo SQL è in `supabase/migrations/`.
 - Restano di ogni telefono: tema, colore, «Io sono» e promemoria.
 - Le spese fisse mensili hanno un id fisso per mese, così due telefoni non le creano doppie.
+
+## Design
+
+Fatto con Lovable (spazio Pro, progetto di lavoro «design-TuHogar»): palette per tonalità, font Nunito/Inter, card e pulsanti morbidi, 6 illustrazioni WebP in `src/assets/`. Prompt in `PROMPT_DESIGN.md`.
 
 ## Mappa del progetto
 
@@ -85,7 +91,9 @@ src/
   sync/
     diff.ts            cosa è cambiato, applicazione delle modifiche altrui (con test)
     engine.ts          coda, invio, ricezione in tempo reale, codice invito
-  pages/               una schermata per sezione
+  logic/proposals.ts   proposte di spesa e menu, approvazioni (con test)
+  components/Translated.tsx  testo originale + traduzione sotto
+  pages/               una schermata per sezione (Oggi, Compiti, Spesa, Menu, Soldi, Calendario, …)
   components/          finestre, ruota della tonalità, elementi comuni
 ```
 

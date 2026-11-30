@@ -9,6 +9,7 @@ import { Translated } from '../components/Translated';
 import { daysBetween, isValidDate, today } from '../logic/dates';
 import { googleCalendarLink } from '../logic/ics';
 import { Avatar, Chip, Empty, ErrorText, Modal, Section } from '../components/ui';
+import emptyTasks from '../assets/empty-tasks.webp';
 
 const REPEATS: Repeat[] = ['none', 'daily', 'weekly', 'monthly'];
 const repeatKey = (r: Repeat) => `repeat_${r}` as Key;
@@ -162,7 +163,9 @@ export function Bacheca() {
             </Chip>
           </div>
           {active.length === 0 ? (
-            <Empty icon="🎉">{t('empty_todo')}</Empty>
+            <Empty icon="🎉" img={emptyTasks}>
+              {t('empty_todo')}
+            </Empty>
           ) : (
             <ul className="list">
               {active.map((task) => {

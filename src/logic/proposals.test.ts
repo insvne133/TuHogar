@@ -71,4 +71,20 @@ describe('proposte di spesa', () => {
     expect(b2.shopping).toHaveLength(2);
     expect(b2.proposals[0].status).toBe('done');
   });
+
+  test('menu: quando tutti accettano le scelte entrano nella settimana', () => {
+    let s: AppState = { ...base(), plan: [{ id: 'old', date: '2026-12-01', meal: 'pranzo', recipeId: 'r-porridge' }] };
+    s = propose(s, { kind: 'menu', items: [], menu: [
+      { date: '2026-12-01', meal: 'pranzo', recipeId: 'r-pomodoro' },
+      { date: '2026-12-01', meal: 'pranzo', recipeId: 'r-frittata' }, // stesso pasto: vale l'ultima
+      { date: '2026-12-02', meal: 'cena', recipeId: 'r-frittata' },
+    ], estimate: null, note: '' }, 'm-io', 'it', id);
+    const p = openProposals(s, 'menu')[0];
+    expect(p.menu).toHaveLength(2);
+    expect(openProposals(s, 'shopping')).toHaveLength(0);
+    expect(s.plan).toHaveLength(1); // non ancora accettato
+    s = approve(s, p.id, 'm-coinq');
+    expect(s.plan.map((e) => `${e.date} ${e.meal} ${e.recipeId}`).sort()).toEqual(['2026-12-01 pranzo r-frittata', '2026-12-02 cena r-frittata']);
+    expect(s.shopping).toHaveLength(0);
+  });
 });

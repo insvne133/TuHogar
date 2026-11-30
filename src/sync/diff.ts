@@ -2,7 +2,7 @@ import type { AppState } from '../types';
 import { migrate } from '../logic/persist';
 
 /** Raccolte condivise fra i telefoni. Tema, «Io sono» e promemoria restano di ogni dispositivo. */
-export const COLLECTIONS = ['members', 'tasks', 'shopping', 'pantry', 'recipes', 'plan', 'transactions', 'recurring', 'notes', 'messages', 'proposals', 'approvals', 'comments'] as const;
+export const COLLECTIONS = ['members', 'tasks', 'shopping', 'pantry', 'recipes', 'plan', 'transactions', 'recurring', 'notes', 'messages', 'proposals', 'approvals', 'comments', 'events'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 export type Kind = Collection | 'meta';
 

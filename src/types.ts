@@ -37,6 +37,7 @@ export interface ShopItem {
   qty: string;
   aisle: AisleKey;
   checked: boolean;
+  lang?: Lang;
 }
 
 export interface PantryItem {
@@ -58,6 +59,8 @@ export interface Recipe {
   minutes: number;
   ingredients: Ingredient[];
   steps: string;
+  lang?: Lang;
+  createdBy?: Id;
 }
 
 export interface PlanEntry {
@@ -77,6 +80,7 @@ export interface Transaction {
   paidBy: Id | null;
   split: Id[]; // chi divide la spesa (vuoto = non divisa)
   recurringId: Id | null;
+  lang?: Lang;
 }
 
 export interface Recurring {
@@ -98,6 +102,7 @@ export interface Note {
   body: string;
   pinned: boolean;
   updatedAt: string;
+  lang?: Lang;
 }
 
 export interface Message {
@@ -122,10 +127,18 @@ export interface ProposalItem {
   qty: string;
 }
 
-/** Proposta di spesa: tutti la devono accettare; chi non è d'accordo la modifica e la ripropone. */
+export interface MenuChoice {
+  date: string;
+  meal: Meal;
+  recipeId: Id;
+}
+
+/** Proposta (spesa o menu): tutti la devono accettare; chi non è d'accordo la modifica e la ripropone. */
 export interface Proposal {
   id: Id;
+  kind?: 'shopping' | 'menu'; // assente = spesa (versioni precedenti)
   items: ProposalItem[];
+  menu?: MenuChoice[];
   estimate: number | null; // totale stimato in centesimi
   note: string;
   createdBy: Id;
@@ -146,9 +159,20 @@ export interface Approval {
   at: string;
 }
 
+/** Impegno nel calendario di una persona: tutti lo vedono. */
+export interface CalEvent {
+  id: Id;
+  memberId: Id;
+  title: string;
+  date: string; // AAAA-MM-GG
+  time: string; // HH:MM o '' per tutto il giorno
+  lang: Lang;
+  createdAt: string;
+}
+
 export interface Comment {
   id: Id;
-  proposalId: Id;
+  proposalId: Id; // a cosa si riferisce: una proposta o una ricetta
   authorId: Id;
   text: string;
   lang: Lang;
@@ -170,5 +194,6 @@ export interface AppState {
   proposals: Proposal[];
   approvals: Approval[];
   comments: Comment[];
+  events: CalEvent[];
   settings: Settings;
 }
