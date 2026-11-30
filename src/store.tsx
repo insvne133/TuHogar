@@ -6,6 +6,7 @@ import { monthOf, today } from './logic/dates';
 import { deviceLang, type Key } from './i18n';
 import { newId } from './logic/id';
 import { isState, migrate } from './logic/persist';
+import { settleProposals } from './logic/proposals';
 import { applyItems, type RemoteItem } from './sync/diff';
 import { SyncEngine, clearSyncStorage, createHousehold, joinHousehold, loadConfig, syncAvailable, type SyncConfig, type SyncStatus } from './sync/engine';
 
@@ -94,7 +95,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const e = new SyncEngine(cfg, {
       getState: () => stateRef.current,
       applyRemote: (items: RemoteItem[]) => {
-        const next = catchUp(applyItems(stateRef.current, items));
+        const next = settleProposals(catchUp(applyItems(stateRef.current, items)));
         stateRef.current = next;
         setState(next);
       },
@@ -130,7 +131,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const update = useCallback((fn: Updater) => setState((s) => fn(s)), []);
+  // Ogni modifica passa da settleProposals: se tutti hanno accettato una proposta, entra nella lista.
+  const update = useCallback((fn: Updater) => setState((s) => settleProposals(fn(s))), []);
 
   const setup = useCallback(({ name, lang, house, example }: SetupInput) => {
     const base = example ? createSeed(lang) : createEmpty(lang);

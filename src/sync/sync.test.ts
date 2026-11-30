@@ -15,7 +15,7 @@ describe('sincronizzazione', () => {
     const s = createSeed();
     const shadow: Record<string, string> = {};
     const first = diffShadow(shadow, s);
-    expect(first.length).toBeGreaterThan(20);
+    expect(first.length).toBe(18); // 17 elementi di esempio + nome della casa
     expect(diffShadow(shadow, s)).toEqual([]);
   });
 
@@ -71,5 +71,13 @@ describe('sincronizzazione', () => {
       { kind: 'sconosciuto', id: 'y', data: { id: 'y' }, deleted: false },
     ]);
     expect(out.tasks).toEqual(s.tasks);
+  });
+
+  test('un telefono con app vecchia non cancella i tipi di dati che non conosce', () => {
+    const s = createSeed();
+    const shadow: Record<string, string> = { 'futuro:x1': '{"id":"x1"}' };
+    const ops = diffShadow(shadow, s);
+    expect(ops.some((o) => o.kind === ('futuro' as never))).toBe(false);
+    expect(shadow['futuro:x1']).toBeDefined();
   });
 });

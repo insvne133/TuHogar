@@ -108,13 +108,13 @@ describe('spesa', () => {
     const s = createSeed();
     const plan = [
       { id: '1', date: '2026-12-01', meal: 'pranzo' as const, recipeId: 'r-pomodoro' },
-      { id: '2', date: '2026-12-02', meal: 'cena' as const, recipeId: 'r-pollo' },
+      { id: '2', date: '2026-12-02', meal: 'cena' as const, recipeId: 'r-frittata' },
     ];
     const names = missingIngredients(plan, s.recipes, s.pantry, s.shopping).map((i) => i.name);
     expect(names).not.toContain('Pasta'); // in dispensa
     expect(names).not.toContain('Aglio'); // in dispensa
     expect(names.filter((x) => x === 'Olio extravergine')).toHaveLength(0); // in dispensa
-    expect(names).toContain('Pollo');
+    expect(names).toContain('Uova');
     expect(names).toContain('Basilico');
   });
   test('raggruppa per reparto', () => {

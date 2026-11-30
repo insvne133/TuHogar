@@ -5,6 +5,8 @@ import type { AisleKey } from '../types';
 import { newId } from '../logic/id';
 import { AISLES, groupByAisle, guessAisle, normalizeName } from '../logic/shopping';
 import { Empty, Section } from '../components/ui';
+import { ProposalCard, ProposalEditor } from '../components/Proposals';
+import { openProposals } from '../logic/proposals';
 
 export function Spesa() {
   const { state, update } = useStore();
@@ -14,6 +16,8 @@ export function Spesa() {
   const [qty, setQty] = useState('');
   const [aisle, setAisle] = useState<AisleKey | 'auto'>('auto');
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
+  const [proposing, setProposing] = useState(false);
+  const proposals = openProposals(state);
 
   const sameName = (a: string, b: string) => normalizeName(a) === normalizeName(b);
 
@@ -71,6 +75,13 @@ export function Spesa() {
 
   return (
     <div className="page">
+      {proposals.map((p) => (
+        <ProposalCard key={p.id} proposal={p} />
+      ))}
+      <button className="btn ghost wide" onClick={() => setProposing(true)}>
+        {t('prop_new')}
+      </button>
+      <ProposalEditor open={proposing} onClose={() => setProposing(false)} />
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'lista'} className={tab === 'lista' ? 'active' : ''} onClick={() => switchTab('lista')}>
           {t('tab_list', { n: state.shopping.filter((i) => !i.checked).length })}

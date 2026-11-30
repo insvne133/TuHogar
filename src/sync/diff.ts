@@ -2,7 +2,7 @@ import type { AppState } from '../types';
 import { migrate } from '../logic/persist';
 
 /** Raccolte condivise fra i telefoni. Tema, «Io sono» e promemoria restano di ogni dispositivo. */
-export const COLLECTIONS = ['members', 'tasks', 'shopping', 'pantry', 'recipes', 'plan', 'transactions', 'recurring', 'notes', 'messages'] as const;
+export const COLLECTIONS = ['members', 'tasks', 'shopping', 'pantry', 'recipes', 'plan', 'transactions', 'recurring', 'notes', 'messages', 'proposals', 'approvals', 'comments'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 export type Kind = Collection | 'meta';
 
@@ -22,6 +22,9 @@ export interface RemoteItem {
 }
 
 export const keyOf = (kind: string, id: string) => `${kind}:${id}`;
+
+/** Tipi di dati che questa versione conosce. Gli altri (di versioni più nuove) non si toccano mai. */
+export const isKnownKind = (kind: string): kind is Kind => kind === 'meta' || (COLLECTIONS as readonly string[]).includes(kind);
 
 /** JSON con le chiavi in ordine: lo stesso oggetto dà sempre la stessa stringa (anche dopo il giro nel database). */
 export function canonical(v: unknown): string {
@@ -59,8 +62,10 @@ export function diffShadow(shadow: Record<string, string>, state: AppState): Op[
     }
   }
   for (const key of Object.keys(shadow)) {
+    const i = key.indexOf(':');
+    // Mai cancellare ciò che questa versione non sa leggere (arriva da un'app più nuova).
+    if (!isKnownKind(key.slice(0, i))) continue;
     if (!now.has(key)) {
-      const i = key.indexOf(':');
       ops.push({ kind: key.slice(0, i) as Kind, id: key.slice(i + 1), data: null });
       delete shadow[key];
     }
@@ -101,5 +106,6 @@ export function applyItems(state: AppState, items: RemoteItem[]): AppState {
   }
   for (const k of touched) (next as unknown as Record<string, unknown[]>)[k] = [...mapOf(k).values()];
   if (touched.has('messages')) next.messages = [...next.messages].sort((a, b) => a.at.localeCompare(b.at));
+  if (touched.has('comments')) next.comments = [...next.comments].sort((a, b) => a.at.localeCompare(b.at));
   return migrate(next);
 }

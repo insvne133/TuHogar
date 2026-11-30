@@ -4,7 +4,8 @@ import { useI18n, useMembers } from '../hooks';
 import type { Key } from '../i18n';
 import type { Repeat, Task } from '../types';
 import { newId } from '../logic/id';
-import { completeTask, dueSoon, sortActive } from '../logic/tasks';
+import { completeTask, dueSoon, isNewFromOthers, sortActive } from '../logic/tasks';
+import { Translated } from '../components/Translated';
 import { daysBetween, isValidDate, today } from '../logic/dates';
 import { googleCalendarLink } from '../logic/ics';
 import { Avatar, Chip, Empty, ErrorText, Modal, Section } from '../components/ui';
@@ -87,7 +88,7 @@ function TaskForm({ initial, onSave }: { initial?: Task; onSave: (t: TaskData) =
 
 export function Bacheca() {
   const { state, update } = useStore();
-  const { t, date } = useI18n();
+  const { t, date, lang } = useI18n();
   const { byId, name } = useMembers();
   const [tab, setTab] = useState<'attivi' | 'completati'>('attivi');
   const [filter, setFilter] = useState<'tutti' | 'miei'>('tutti');
@@ -111,7 +112,7 @@ export function Bacheca() {
   const save = (data: TaskData) => {
     update((s) => {
       if (editing && editing !== 'new') return { ...s, tasks: s.tasks.map((x) => (x.id === editing.id ? { ...x, ...data } : x)) };
-      return { ...s, tasks: [...s.tasks, { ...data, id: newId(), createdAt: new Date().toISOString(), completedAt: null, completedBy: null }] };
+      return { ...s, tasks: [...s.tasks, { ...data, id: newId(), createdAt: new Date().toISOString(), completedAt: null, completedBy: null, createdBy: s.settings.meId, lang }] };
     });
     setEditing(null);
   };
@@ -173,10 +174,15 @@ export function Bacheca() {
                     <button className="check-btn" onClick={() => complete(task.id)} aria-label={t('mark_done', { x: task.title })} title={t('mark_done', { x: task.title })} />
                     <div className="grow">
                       <button className="link-title" onClick={() => setEditing(task)}>
-                        {task.title}
+                        <Translated text={task.title} from={task.lang} />
                       </button>
-                      {task.notes && <p className="muted small">{task.notes}</p>}
+                      {task.notes && (
+                        <p className="muted small">
+                          <Translated text={task.notes} from={task.lang} />
+                        </p>
+                      )}
                       <div className="meta">
+                        {isNewFromOthers(task, me) && <span className="tag new">{t('new_from', { x: name(task.createdBy ?? null) })}</span>}
                         {dl && <span className={`tag ${dl.cls}`}>{dl.text}</span>}
                         {task.repeat !== 'none' && (
                           <span className="tag">

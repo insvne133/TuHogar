@@ -13,18 +13,26 @@ import { Note } from './pages/Note';
 import { Messaggi } from './pages/Messaggi';
 import { Impostazioni } from './pages/Impostazioni';
 import { Benvenuto } from './pages/Benvenuto';
+import { Oggi } from './pages/Oggi';
+import { Altro } from './pages/Altro';
+import { Assistenza } from './pages/Assistenza';
+import { openProposals, waitingFor } from './logic/proposals';
 
-const PAGES: { id: string; label: Key; icon: string; el: () => React.JSX.Element }[] = [
-  { id: 'compiti', label: 'nav_tasks', icon: '✅', el: Bacheca },
-  { id: 'spesa', label: 'nav_shopping', icon: '🛒', el: Spesa },
+// Le prime 5 stanno nella barra; le altre si aprono da «Altro» (che resta evidenziato).
+const PAGES: { id: string; label: Key; icon: string; el: () => React.JSX.Element; nav?: boolean }[] = [
+  { id: 'oggi', label: 'nav_today', icon: '🏠', el: Oggi, nav: true },
+  { id: 'compiti', label: 'nav_tasks', icon: '✅', el: Bacheca, nav: true },
+  { id: 'spesa', label: 'nav_shopping', icon: '🛒', el: Spesa, nav: true },
+  { id: 'soldi', label: 'nav_money', icon: '💶', el: Soldi, nav: true },
+  { id: 'altro', label: 'nav_more', icon: '☰', el: Altro, nav: true },
   { id: 'menu', label: 'nav_menu', icon: '🍽', el: Menu },
-  { id: 'soldi', label: 'nav_money', icon: '💶', el: Soldi },
   { id: 'note', label: 'nav_notes', icon: '🗒', el: Note },
   { id: 'chat', label: 'nav_chat', icon: '💬', el: Messaggi },
+  { id: 'assistenza', label: 'nav_support', icon: '🛟', el: Assistenza },
   { id: 'impostazioni', label: 'nav_settings', icon: '⚙️', el: Impostazioni },
 ];
 
-const fromHash = () => PAGES.find((p) => p.id === location.hash.replace('#/', ''))?.id ?? 'compiti';
+const fromHash = () => PAGES.find((p) => p.id === location.hash.replace('#/', ''))?.id ?? 'oggi';
 const NOTIFIED_KEY = 'tuhogar:notified';
 
 export default function App() {
@@ -76,6 +84,9 @@ export default function App() {
 
   const current = PAGES.find((p) => p.id === page)!;
   const Current = current.el;
+  const navActive = current.nav ? current.id : 'altro';
+  // Proposte di spesa che aspettano il mio «Accetto»: avviso in alto su tutte le pagine.
+  const toApprove = openProposals(state).filter((p) => waitingFor(state, p).includes(state.settings.meId));
 
   return (
     <div className="app">
@@ -107,9 +118,14 @@ export default function App() {
           </button>
         </p>
       )}
+      {toApprove.length > 0 && page !== 'oggi' && page !== 'spesa' && (
+        <a className="approve-strip" href="#/spesa" role="status">
+          🛒 {t('prop_title')} ({toApprove.length}) →
+        </a>
+      )}
       <nav className="nav" aria-label={t('nav_aria')}>
-        {PAGES.map((p) => (
-          <a key={p.id} href={`#/${p.id}`} className={page === p.id ? 'active' : ''} aria-current={page === p.id ? 'page' : undefined}>
+        {PAGES.filter((p) => p.nav).map((p) => (
+          <a key={p.id} href={`#/${p.id}`} className={navActive === p.id ? 'active' : ''} aria-current={page === p.id ? 'page' : undefined}>
             <span aria-hidden="true">{p.icon}</span>
             <span className="nav-label">{t(p.label)}</span>
           </a>
