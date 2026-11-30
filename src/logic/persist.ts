@@ -23,6 +23,7 @@ export function migrate(s: AppState): AppState {
     proposals: Array.isArray(s.proposals) ? s.proposals : [],
     approvals: Array.isArray(s.approvals) ? s.approvals : [],
     comments: Array.isArray(s.comments) ? s.comments : [],
+    events: Array.isArray(s.events) ? s.events : [],
     settings: { ...s.settings, onboarded: s.settings.onboarded ?? true },
   };
 }

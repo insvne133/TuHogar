@@ -2,28 +2,29 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '../hooks';
 import { googleTranslateUrl, langName, translateText, type Lang } from '../i18n';
 
-const cache = new Map<string, Promise<string | null>>();
+const pending = new Map<string, Promise<string | null>>();
 function cachedTranslate(text: string, from: Lang, to: Lang) {
   const key = `${from}|${to}|${text}`;
-  let p = cache.get(key);
+  let p = pending.get(key);
   if (!p) {
-    p = translateText(text, from, to);
-    cache.set(key, p);
+    p = translateText(text, from, to).then((r) => {
+      if (r === null) pending.delete(key); // riprova la prossima volta (es. tornata la rete)
+      return r;
+    });
+    pending.set(key, p);
   }
   return p;
 }
 
 /**
- * Mostra un testo scritto da un coinquilino nella lingua di chi legge.
- * Traduce da solo con il traduttore del browser (gratis, sul dispositivo);
- * se non c'è, mostra l'originale con un link a Google Traduttore.
+ * Testo scritto da un coinquilino: sopra l'originale, sotto la traduzione nella lingua di chi legge.
+ * Così ognuno scrive nella propria lingua e tutti capiscono.
  */
 export function Translated({ text, from }: { text: string; from?: Lang }) {
   const { lang, t } = useI18n();
   const need = !!from && from !== lang && text.trim().length > 0;
-  const [result, setResult] = useState<{ key: string; text: string | null } | null>(null);
-  const [showOriginal, setShowOriginal] = useState(false);
   const key = `${from}|${lang}|${text}`;
+  const [result, setResult] = useState<{ key: string; text: string | null } | null>(null);
 
   useEffect(() => {
     if (!need || !from) return;
@@ -38,29 +39,27 @@ export function Translated({ text, from }: { text: string; from?: Lang }) {
 
   if (!need || !from) return <>{text}</>;
   const translated = result?.key === key ? result.text : undefined;
-
-  if (translated && !showOriginal) {
-    return (
-      <>
-        <span lang={lang}>{translated}</span>
-        <button type="button" className="tr-note" onClick={() => setShowOriginal(true)}>
-          {t('translated_from', { l: langName(from) })}
-        </button>
-      </>
-    );
-  }
   return (
-    <>
-      <span lang={from}>{text}</span>
+    <span className="tr">
+      <span className="tr-original" lang={from}>
+        {text}
+      </span>
       {translated ? (
-        <button type="button" className="tr-note" onClick={() => setShowOriginal(false)}>
-          {t('show_translation')}
-        </button>
+        <span className="tr-line" lang={lang}>
+          <span className="tr-label" aria-label={t('translated_from', { l: langName(from), m: langName(lang) })}>
+            🌐
+          </span>{' '}
+          {translated}
+        </span>
       ) : translated === null ? (
-        <a className="tr-note" href={googleTranslateUrl(text, from, lang)} target="_blank" rel="noreferrer" title={t('translate_fallback')}>
+        <a className="tr-line tr-link" href={googleTranslateUrl(text, from, lang)} target="_blank" rel="noreferrer" title={t('translate_fallback')}>
           🌐 {t('translate')} ↗
         </a>
-      ) : null}
-    </>
+      ) : (
+        <span className="tr-line tr-wait" aria-hidden="true">
+          🌐 …
+        </span>
+      )}
+    </span>
   );
 }

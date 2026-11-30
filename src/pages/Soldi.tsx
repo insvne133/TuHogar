@@ -7,6 +7,7 @@ import { newId } from '../logic/id';
 import { addMonthKey, isValidDate, monthOf, today } from '../logic/dates';
 import { balances, monthTotals, parseAmount, settle } from '../logic/money';
 import { Chip, Empty, ErrorText, Modal, Section } from '../components/ui';
+import { Translated } from '../components/Translated';
 
 const CATEGORIES: CategoryKey[] = ['rent', 'bills', 'food', 'home', 'fun', 'transport', 'salary', 'refund', 'other'];
 const catKey = (c: CategoryKey) => `cat_${c}` as Key;
@@ -109,7 +110,7 @@ function MoneyForm({ onSave }: { onSave: (t: TxData, monthly: boolean) => void }
 
 export function Soldi() {
   const { state, update } = useStore();
-  const { t, date, month: fmtMonth, money } = useI18n();
+  const { t, date, month: fmtMonth, money, lang } = useI18n();
   const { members, name } = useMembers();
   const [month, setMonth] = useState(monthOf(today()));
   const [adding, setAdding] = useState(false);
@@ -120,7 +121,8 @@ export function Soldi() {
   const list = state.transactions.filter((x) => monthOf(x.date) === month).sort((a, b) => b.date.localeCompare(a.date));
   const maxCat = Math.max(1, ...totals.categories.map(([, v]) => v));
 
-  const save = (data: TxData, monthly: boolean) => {
+  const save = (input: TxData, monthly: boolean) => {
+    const data = { ...input, lang };
     update((s) => {
       if (!monthly) return { ...s, transactions: [...s.transactions, { ...data, id: newId(), recurringId: null }] };
       const recId = newId();
@@ -250,7 +252,9 @@ export function Soldi() {
                   {tx.type === 'uscita' ? '↓' : '↑'}
                 </span>
                 <span className="grow">
-                  <strong>{tx.description}</strong>
+                  <strong>
+                    <Translated text={tx.description} from={tx.lang} />
+                  </strong>
                   <span className="muted small block">
                     {date(tx.date)} · {t(catKey(tx.category))} · {tx.paidBy ? name(tx.paidBy) : t('common_fund')}
                     {tx.split.length > 0 && ` · ${t('split_among', { n: tx.split.length })}`}

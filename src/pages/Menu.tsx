@@ -1,12 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { useStore } from '../store';
-import { useI18n } from '../hooks';
+import { useI18n, useMembers } from '../hooks';
 import type { Key } from '../i18n';
 import type { Meal, Recipe } from '../types';
 import { newId } from '../logic/id';
 import { addDays, today, weekStart } from '../logic/dates';
 import { guessAisle, missingIngredients, normalizeName } from '../logic/shopping';
 import { Chip, Empty, ErrorText, Modal, Section } from '../components/ui';
+import { Comments, ProposalCard } from '../components/Proposals';
+import recipesImg from '../assets/recipes.webp';
+import { Translated } from '../components/Translated';
+import { openProposals, propose, revise } from '../logic/proposals';
+import type { MenuChoice } from '../types';
 
 const MEALS: { id: Meal; icon: string }[] = [
   { id: 'colazione', icon: '☕' },
@@ -89,7 +94,12 @@ function RecipeForm({ initial, onSave }: { initial?: Recipe; onSave: (r: Omit<Re
 
 export function Menu() {
   const { state, update } = useStore();
-  const { t, date } = useI18n();
+  const { t, date, lang } = useI18n();
+  const { name } = useMembers();
+  // Bozza della settimana: le scelte non cambiano il menu finché tutti non accettano la proposta.
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [editingProposal, setEditingProposal] = useState<string | null>(null);
+  const menuProposals = openProposals(state, 'menu');
   const [tab, setTab] = useState<'settimana' | 'ricettario'>('settimana');
   const [meal, setMeal] = useState<Meal>('colazione');
   const [start, setStart] = useState(weekStart(today()));
@@ -101,11 +111,37 @@ export function Menu() {
   const weekPlan = state.plan.filter((p) => p.date >= days[0] && p.date <= days[6]);
   const inMeal = state.recipes.filter((r) => r.meal === meal);
 
-  const setSlot = (day: string, m: Meal, recipeId: string) =>
-    update((s) => {
-      const rest = s.plan.filter((p) => !(p.date === day && p.meal === m));
-      return { ...s, plan: recipeId ? [...rest, { id: newId(), date: day, meal: m, recipeId }] : rest };
-    });
+  const planned = (day: string, m: Meal) => weekPlan.find((p) => p.date === day && p.meal === m)?.recipeId ?? '';
+  const slotValue = (day: string, m: Meal) => draft[`${day}|${m}`] ?? planned(day, m);
+  const setSlot = (day: string, m: Meal, recipeId: string) => setDraft((d) => ({ ...d, [`${day}|${m}`]: recipeId }));
+  const changes = Object.entries(draft).filter(([k, v]) => {
+    const [day, m] = k.split('|');
+    return v !== planned(day, m as Meal) || editingProposal !== null;
+  });
+
+  const editProposal = (pid: string) => {
+    const p = state.proposals.find((x) => x.id === pid);
+    if (!p) return;
+    setDraft(Object.fromEntries((p.menu ?? []).map((c) => [`${c.date}|${c.meal}`, c.recipeId])));
+    setEditingProposal(pid);
+    setTab('settimana');
+    if (p.menu?.[0]) setStart(weekStart(p.menu[0].date));
+  };
+
+  const sendMenu = () => {
+    const menu: MenuChoice[] = Object.entries(draft)
+      .filter(([, v]) => v)
+      .map(([k, recipeId]) => {
+        const [day, m] = k.split('|');
+        return { date: day, meal: m as Meal, recipeId };
+      });
+    if (menu.length === 0) return;
+    const me = state.settings.meId;
+    const input = { kind: 'menu' as const, items: [], menu, estimate: null, note: '' };
+    update((s) => (editingProposal ? revise(s, editingProposal, input, me, lang) : propose(s, input, me, lang, newId)));
+    setDraft({});
+    setEditingProposal(null);
+  };
 
   const addMissing = () => {
     if (weekPlan.length === 0) return setNotice(t('n_plan_first'));
@@ -118,7 +154,7 @@ export function Menu() {
   const saveRecipe = (data: Omit<Recipe, 'id'>) => {
     update((s) => {
       if (editing && editing !== 'new') return { ...s, recipes: s.recipes.map((r) => (r.id === editing.id ? { ...data, id: r.id } : r)) };
-      return { ...s, recipes: [...s.recipes, { ...data, id: newId() }] };
+      return { ...s, recipes: [...s.recipes, { ...data, id: newId(), lang, createdBy: s.settings.meId }] };
     });
     setMeal(data.meal);
     setEditing(null);
@@ -134,6 +170,10 @@ export function Menu() {
 
   return (
     <div className="page">
+      <img className="hero-img" src={recipesImg} alt="" width={1200} height={500} />
+      {menuProposals.map((p) => (
+        <ProposalCard key={p.id} proposal={p} onEdit={() => editProposal(p.id)} />
+      ))}
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'settimana'} className={tab === 'settimana' ? 'active' : ''} onClick={() => setTab('settimana')}>
           {t('tab_week')}
@@ -168,18 +208,22 @@ export function Menu() {
               {notice}
             </p>
           )}
+          {editingProposal && (
+            <p className="notice" role="status">
+              {t('menu_editing', { x: name(state.proposals.find((p) => p.id === editingProposal)?.createdBy ?? null) })}
+            </p>
+          )}
           <div className="week">
             {days.map((d) => (
               <div key={d} className={`card day${d === today() ? ' is-today' : ''}`}>
                 <h3>{date(d)}</h3>
                 {MEALS.map((m) => {
-                  const entry = weekPlan.find((p) => p.date === d && p.meal === m.id);
                   return (
                     <label key={m.id} className="slot">
                       <span>
                         {m.icon} {t(mealKey(m.id))}
                       </span>
-                      <select value={entry?.recipeId ?? ''} onChange={(e) => setSlot(d, m.id, e.target.value)}>
+                      <select className={draft[`${d}|${m.id}`] !== undefined ? 'changed' : ''} value={slotValue(d, m.id)} onChange={(e) => setSlot(d, m.id, e.target.value)}>
                         <option value="">—</option>
                         {state.recipes
                           .filter((r) => r.meal === m.id)
@@ -195,6 +239,19 @@ export function Menu() {
               </div>
             ))}
           </div>
+          {changes.length > 0 && (
+            <div className="sticky-bar" role="region" aria-label={t('menu_changes', { n: changes.length })}>
+              <span className="small">{t('menu_changes', { n: changes.length })}</span>
+              <div className="btn-row">
+                <button className="btn ghost small" onClick={() => { setDraft({}); setEditingProposal(null); }}>
+                  {t('menu_cancel')}
+                </button>
+                <button className="btn primary" onClick={sendMenu}>
+                  {editingProposal ? t('menu_repropose') : t('menu_propose')}
+                </button>
+              </div>
+            </div>
+          )}
         </Section>
       ) : (
         <Section
@@ -219,7 +276,9 @@ export function Menu() {
               {inMeal.map((r) => (
                 <li key={r.id}>
                   <button className="card recipe" onClick={() => setViewing(r)}>
-                    <strong>{r.name}</strong>
+                    <strong>
+                      <Translated text={r.name} from={r.lang} />
+                    </strong>
                     <span className="muted small">{t('rec_meta', { m: r.minutes, s: r.servings, i: r.ingredients.length })}</span>
                   </button>
                 </li>
@@ -237,7 +296,7 @@ export function Menu() {
             <ul className="ing">
               {viewing.ingredients.map((i, k) => (
                 <li key={k}>
-                  {i.name} {i.qty && <span className="muted">· {i.qty}</span>}{' '}
+                  <Translated text={i.name} from={viewing.lang} /> {i.qty && <span className="muted">· {i.qty}</span>}{' '}
                   {state.pantry.some((p) => normalizeName(p.name) === normalizeName(i.name)) && <span className="tag ok">{t('in_home')}</span>}
                 </li>
               ))}
@@ -248,9 +307,13 @@ export function Menu() {
                 .split('\n')
                 .filter((s) => s.trim())
                 .map((s, k) => (
-                  <li key={k}>{s}</li>
+                  <li key={k}>
+                    <Translated text={s} from={viewing.lang} />
+                  </li>
                 ))}
             </ol>
+            <h3>💬 {t('recipe_comments')}</h3>
+            <Comments targetId={viewing.id} />
             <div className="btn-row">
               <button className="btn ghost" onClick={() => setEditing(viewing)}>
                 {t('edit')}

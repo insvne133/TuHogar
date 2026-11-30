@@ -8,6 +8,8 @@ import { openProposals } from '../logic/proposals';
 import { ProposalCard, ProposalEditor } from '../components/Proposals';
 import { Translated } from '../components/Translated';
 import { Avatar, Empty, Section } from '../components/ui';
+import emptyTasks from '../assets/empty-tasks.webp';
+import emptyChat from '../assets/empty-chat.webp';
 
 /** Pagina iniziale: quello che conta oggi, in una schermata. */
 export function Oggi() {
@@ -50,7 +52,9 @@ export function Oggi() {
         }
       >
         {due.length === 0 && fresh.length === 0 ? (
-          <Empty icon="🌿">{t('today_none')}</Empty>
+          <Empty icon="🌿" img={emptyTasks}>
+            {t('today_none')}
+          </Empty>
         ) : (
           <ul className="list">
             {[...due, ...fresh].map((task) => {
@@ -107,7 +111,9 @@ export function Oggi() {
         }
       >
         {lastMsgs.length === 0 ? (
-          <Empty icon="💬">{t('empty_chat')}</Empty>
+          <Empty icon="💬" img={emptyChat}>
+            {t('empty_chat')}
+          </Empty>
         ) : (
           <ul className="list">
             {lastMsgs.map((m) => {

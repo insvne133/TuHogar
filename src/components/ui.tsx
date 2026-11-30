@@ -12,10 +12,10 @@ export function Section({ title, action, children }: { title: string; action?: R
   );
 }
 
-export function Empty({ icon, children }: { icon: string; children: ReactNode }) {
+export function Empty({ icon, img, children }: { icon: string; img?: string; children: ReactNode }) {
   return (
     <div className="empty">
-      <span aria-hidden="true">{icon}</span>
+      {img ? <img src={img} alt="" width={160} height={160} loading="lazy" decoding="async" /> : <span aria-hidden="true">{icon}</span>}
       <p>{children}</p>
     </div>
   );

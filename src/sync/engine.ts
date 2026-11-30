@@ -1,4 +1,4 @@
-import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import type { AppState } from '../types';
 import { canonical, diffShadow, isKnownKind, keyOf, type Op, type RemoteItem } from './diff';
 
@@ -13,10 +13,13 @@ const BATCH = 200;
 
 export const syncAvailable = Boolean(URL && KEY);
 
-let client: SupabaseClient | null = null;
-function sb(): SupabaseClient {
-  if (!URL || !KEY) throw new Error('sync non configurata');
-  client ??= createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'tuhogar:auth' } });
+let client: Promise<SupabaseClient> | null = null;
+/** La libreria di Supabase si scarica solo quando la casa è condivisa: l'app parte più veloce. */
+function sb(): Promise<SupabaseClient> {
+  if (!URL || !KEY) return Promise.reject(new Error('sync non configurata'));
+  client ??= import('@supabase/supabase-js').then(({ createClient }) =>
+    createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'tuhogar:auth' } }),
+  );
   return client;
 }
 
@@ -58,7 +61,7 @@ export function clearSyncStorage() {
 
 /** Accesso anonimo: nessuna email né password, la sessione resta sul telefono. */
 async function ensureUser(): Promise<string> {
-  const auth = sb().auth;
+  const auth = (await sb()).auth;
   const { data } = await auth.getSession();
   if (data.session) return data.session.user.id;
   const { data: signed, error } = await auth.signInAnonymously();
@@ -68,7 +71,7 @@ async function ensureUser(): Promise<string> {
 
 export async function createHousehold(): Promise<SyncConfig> {
   await ensureUser();
-  const { data, error } = await sb().rpc('tuhogar_create_household');
+  const { data, error } = await (await sb()).rpc('tuhogar_create_household');
   const row = Array.isArray(data) ? data[0] : data;
   if (error || !row) throw error ?? new Error('casa non creata');
   const cfg: SyncConfig = { householdId: row.household_id, inviteCode: row.invite_code, lastPulled: null };
@@ -81,7 +84,7 @@ export async function createHousehold(): Promise<SyncConfig> {
 export async function joinHousehold(code: string): Promise<SyncConfig | null> {
   await ensureUser();
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const { data, error } = await sb().rpc('tuhogar_join_household', { code: clean });
+  const { data, error } = await (await sb()).rpc('tuhogar_join_household', { code: clean });
   if (error) throw error;
   if (!data) return null;
   const cfg: SyncConfig = { householdId: data as string, inviteCode: clean, lastPulled: null };
@@ -148,7 +151,7 @@ export class SyncEngine {
       await this.pull();
       this.ready = true;
       this.noteLocal(this.cb.getState());
-      this.subscribe();
+      await this.subscribe();
     } catch {
       this.failed = true;
       this.ready = true;
@@ -165,7 +168,10 @@ export class SyncEngine {
     this.stopped = true;
     window.removeEventListener('online', this.onOnline);
     if (this.timer) clearInterval(this.timer);
-    if (this.channel) void sb().removeChannel(this.channel);
+    if (this.channel) {
+      const ch = this.channel;
+      void sb().then((c) => c.removeChannel(ch));
+    }
   }
 
   /** Da chiamare a ogni cambiamento dello stato locale. */
@@ -187,7 +193,7 @@ export class SyncEngine {
     try {
       if (!this.uid) this.uid = await ensureUser();
       const rows = entries.map(([, op]) => ({ household_id: this.cfg.householdId, kind: op.kind, id: op.id, data: op.data, deleted: op.data === null }));
-      const { error } = await sb().from(TABLE).upsert(rows, { onConflict: 'household_id,kind,id' });
+      const { error } = await (await sb()).from(TABLE).upsert(rows, { onConflict: 'household_id,kind,id' });
       if (error) throw error;
       // Tolgo dalla coda solo ciò che non è cambiato nel frattempo.
       for (const [key, op] of entries) if (this.outbox[key] === op) delete this.outbox[key];
@@ -207,7 +213,7 @@ export class SyncEngine {
     if (this.stopped) return;
     let since = this.cfg.lastPulled ? new Date(new Date(this.cfg.lastPulled).getTime() - 5000).toISOString() : '1970-01-01T00:00:00Z';
     for (;;) {
-      const { data, error } = await sb()
+      const { data, error } = await (await sb())
         .from(TABLE)
         .select('kind,id,data,deleted,updated_at,updated_by')
         .eq('household_id', this.cfg.householdId)
@@ -244,8 +250,10 @@ export class SyncEngine {
     if (fresh.length > 0) this.cb.applyRemote(fresh);
   }
 
-  private subscribe() {
-    this.channel = sb()
+  private async subscribe() {
+    const c = await sb();
+    if (this.stopped) return;
+    this.channel = c
       .channel(`tuhogar:${this.cfg.householdId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: TABLE, filter: `household_id=eq.${this.cfg.householdId}` }, (payload) => {
         const row = payload.new as RemoteItem | undefined;

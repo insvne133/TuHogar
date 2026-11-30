@@ -1,4 +1,4 @@
-import type { AppState, Id, Lang, Proposal, ProposalItem } from '../types';
+import type { AppState, Id, Lang, MenuChoice, Proposal, ProposalItem } from '../types';
 import { guessAisle, normalizeName } from './shopping';
 
 export const approvalId = (proposalId: Id, version: number, memberId: Id) => `${proposalId}:${version}:${memberId}`;
@@ -14,7 +14,26 @@ export function waitingFor(state: AppState, p: Proposal): Id[] {
   return state.members.map((m) => m.id).filter((id) => !ok.has(id));
 }
 
-export const openProposals = (state: AppState) => state.proposals.filter((p) => p.status === 'open').sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+export const kindOf = (p: Proposal) => p.kind ?? 'shopping';
+
+export const openProposals = (state: AppState, kind?: 'shopping' | 'menu') =>
+  state.proposals.filter((p) => p.status === 'open' && (!kind || kindOf(p) === kind)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+export interface ProposalInput {
+  kind?: 'shopping' | 'menu';
+  items: ProposalItem[];
+  menu?: MenuChoice[];
+  estimate: number | null;
+  note: string;
+}
+
+/** Tiene solo una scelta per giorno e pasto, ordinate per data. */
+export function cleanMenu(menu: MenuChoice[] = []): MenuChoice[] {
+  const byKey = new Map<string, MenuChoice>();
+  for (const c of menu) if (c.recipeId) byKey.set(`${c.date}|${c.meal}`, c);
+  const order = { colazione: 0, pranzo: 1, cena: 2 };
+  return [...byKey.values()].sort((a, b) => a.date.localeCompare(b.date) || order[a.meal] - order[b.meal]);
+}
 
 function withApproval(state: AppState, p: Proposal, memberId: Id, now: string): AppState {
   const id = approvalId(p.id, p.version, memberId);
@@ -29,7 +48,7 @@ export function cleanItems(items: ProposalItem[]): ProposalItem[] {
 /** Nuova proposta: chi la fa la accetta già. */
 export function propose(
   state: AppState,
-  input: { items: ProposalItem[]; estimate: number | null; note: string },
+  input: ProposalInput,
   me: Id,
   lang: Lang,
   newId: () => string,
@@ -37,7 +56,9 @@ export function propose(
 ): AppState {
   const p: Proposal = {
     id: newId(),
+    kind: input.kind ?? 'shopping',
     items: cleanItems(input.items),
+    menu: cleanMenu(input.menu),
     estimate: input.estimate,
     note: input.note.trim(),
     createdBy: me,
@@ -55,14 +76,14 @@ export function propose(
 export function revise(
   state: AppState,
   id: Id,
-  input: { items: ProposalItem[]; estimate: number | null; note: string },
+  input: ProposalInput,
   me: Id,
   lang: Lang,
   now = new Date().toISOString(),
 ): AppState {
   const old = state.proposals.find((p) => p.id === id);
   if (!old || old.status !== 'open') return state;
-  const p: Proposal = { ...old, items: cleanItems(input.items), estimate: input.estimate, note: input.note.trim(), version: old.version + 1, editedBy: me, editedAt: now, lang };
+  const p: Proposal = { ...old, items: cleanItems(input.items), menu: cleanMenu(input.menu), estimate: input.estimate, note: input.note.trim(), version: old.version + 1, editedBy: me, editedAt: now, lang };
   return settleProposals(withApproval({ ...state, proposals: state.proposals.map((x) => (x.id === id ? p : x)) }, p, me, now));
 }
 
@@ -76,18 +97,31 @@ export function withdraw(state: AppState, id: Id): AppState {
   return { ...state, proposals: state.proposals.map((p) => (p.id === id && p.status === 'open' ? { ...p, status: 'withdrawn' as const } : p)) };
 }
 
+/** Menu accettato: le scelte entrano nel menu della settimana (una per giorno e pasto). */
+function applyMenu(state: AppState, p: Proposal): AppState {
+  const choices = cleanMenu(p.menu);
+  const slots = new Set(choices.map((c) => `${c.date}|${c.meal}`));
+  const plan = state.plan.filter((e) => !slots.has(`${e.date}|${e.meal}`));
+  return { ...state, plan: [...plan, ...choices.map((c) => ({ id: `${c.date}|${c.meal}`, date: c.date, meal: c.meal, recipeId: c.recipeId }))] };
+}
+
 /**
- * Quando tutti hanno accettato, la proposta diventa la lista della spesa.
+ * Quando tutti hanno accettato, la proposta diventa la lista della spesa (o il menu).
  * Gira su ogni telefono: gli id fissi evitano doppioni se due telefoni lo fanno insieme.
  */
 export function settleProposals(state: AppState): AppState {
   let next = state;
   for (const p of state.proposals) {
     if (p.status !== 'open' || state.members.length === 0 || waitingFor(next, p).length > 0) continue;
+    if (kindOf(p) === 'menu') {
+      next = applyMenu(next, p);
+      next = { ...next, proposals: next.proposals.map((x) => (x.id === p.id ? { ...x, status: 'done' as const } : x)) };
+      continue;
+    }
     const have = new Set(next.shopping.map((s) => s.id));
     const listed = new Set(next.shopping.filter((s) => !s.checked).map((s) => normalizeName(s.name)));
     const add = p.items
-      .map((it, i) => ({ id: `${p.id}:${p.version}:${i}`, name: it.name, qty: it.qty, aisle: guessAisle(it.name), checked: false }))
+      .map((it, i) => ({ id: `${p.id}:${p.version}:${i}`, name: it.name, qty: it.qty, aisle: guessAisle(it.name), checked: false, lang: p.lang }))
       .filter((it) => {
         // Niente doppioni: né con la lista attuale né dentro la stessa proposta.
         const key = normalizeName(it.name);

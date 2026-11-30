@@ -4,10 +4,11 @@ import { useI18n } from '../hooks';
 import type { Note as NoteT } from '../types';
 import { newId } from '../logic/id';
 import { Empty, ErrorText, Modal, Section } from '../components/ui';
+import { Translated } from '../components/Translated';
 
 export function Note() {
   const { state, update } = useStore();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<NoteT | null>(null);
   const [title, setTitle] = useState('');
@@ -27,7 +28,7 @@ export function Note() {
     const now = new Date().toISOString();
     update((s) => {
       if (editing?.id) return { ...s, notes: s.notes.map((n) => (n.id === editing.id ? { ...n, title: title.trim(), body, updatedAt: now } : n)) };
-      return { ...s, notes: [...s.notes, { id: newId(), title: title.trim(), body, pinned: false, updatedAt: now }] };
+      return { ...s, notes: [...s.notes, { id: newId(), title: title.trim(), body, pinned: false, updatedAt: now, lang }] };
     });
     setEditing(null);
   };
@@ -55,8 +56,10 @@ export function Note() {
             {notes.map((n) => (
               <li key={n.id} className="card note">
                 <button className="note-open" onClick={() => open(n)}>
-                  <strong>{n.title || t('untitled')}</strong>
-                  <span className="muted small clamp">{n.body}</span>
+                  <strong>{n.title ? <Translated text={n.title} from={n.lang} /> : t('untitled')}</strong>
+                  <span className="muted small clamp">
+                    <Translated text={n.body} from={n.lang} />
+                  </span>
                 </button>
                 <div className="actions">
                   <button

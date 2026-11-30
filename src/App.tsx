@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { useI18n } from './hooks';
 import type { Key } from './i18n';
-import { applyTheme } from './theme';
+import { applyIcon, applyTheme } from './theme';
 import { dueSoon } from './logic/tasks';
 import { today } from './logic/dates';
 import { Bacheca } from './pages/Bacheca';
@@ -16,16 +16,18 @@ import { Benvenuto } from './pages/Benvenuto';
 import { Oggi } from './pages/Oggi';
 import { Altro } from './pages/Altro';
 import { Assistenza } from './pages/Assistenza';
+import { Calendario } from './pages/Calendario';
 import { openProposals, waitingFor } from './logic/proposals';
 
-// Le prime 5 stanno nella barra; le altre si aprono da «Altro» (che resta evidenziato).
+// Le prime 6 stanno nella barra; le altre si aprono da «Altro» (che resta evidenziato).
 const PAGES: { id: string; label: Key; icon: string; el: () => React.JSX.Element; nav?: boolean }[] = [
   { id: 'oggi', label: 'nav_today', icon: '🏠', el: Oggi, nav: true },
   { id: 'compiti', label: 'nav_tasks', icon: '✅', el: Bacheca, nav: true },
   { id: 'spesa', label: 'nav_shopping', icon: '🛒', el: Spesa, nav: true },
+  { id: 'menu', label: 'nav_menu', icon: '🍽', el: Menu, nav: true },
   { id: 'soldi', label: 'nav_money', icon: '💶', el: Soldi, nav: true },
   { id: 'altro', label: 'nav_more', icon: '☰', el: Altro, nav: true },
-  { id: 'menu', label: 'nav_menu', icon: '🍽', el: Menu },
+  { id: 'calendario', label: 'nav_calendar', icon: '📅', el: Calendario },
   { id: 'note', label: 'nav_notes', icon: '🗒', el: Note },
   { id: 'chat', label: 'nav_chat', icon: '💬', el: Messaggi },
   { id: 'assistenza', label: 'nav_support', icon: '🛟', el: Assistenza },
@@ -43,6 +45,9 @@ export default function App() {
 
   useEffect(() => {
     applyTheme(state.settings.hue, state.settings.mode);
+    // Piccola attesa: mentre si trascina la ruota non ridisegno l'icona a ogni grado.
+    const id = setTimeout(() => applyIcon(state.settings.hue, state.settings.mode), 250);
+    return () => clearTimeout(id);
   }, [state.settings.hue, state.settings.mode]);
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -87,6 +92,7 @@ export default function App() {
   const navActive = current.nav ? current.id : 'altro';
   // Proposte di spesa che aspettano il mio «Accetto»: avviso in alto su tutte le pagine.
   const toApprove = openProposals(state).filter((p) => waitingFor(state, p).includes(state.settings.meId));
+  const approveHref = toApprove.some((p) => (p.kind ?? 'shopping') === 'shopping') ? '#/spesa' : '#/menu';
 
   return (
     <div className="app">
@@ -96,7 +102,10 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="logo" aria-hidden="true">
-            ⌂
+            <svg viewBox="0 0 512 512" width="22" height="22">
+              <path d="M256 108 96 236h44v168h232V236h44z" fill="currentColor" />
+              <path d="M216 404V300h80v104" fill="var(--accent)" />
+            </svg>
           </span>
           <div>
             <strong>TuHogar</strong>
@@ -118,9 +127,9 @@ export default function App() {
           </button>
         </p>
       )}
-      {toApprove.length > 0 && page !== 'oggi' && page !== 'spesa' && (
-        <a className="approve-strip" href="#/spesa" role="status">
-          🛒 {t('prop_title')} ({toApprove.length}) →
+      {toApprove.length > 0 && page !== 'oggi' && page !== 'spesa' && page !== 'menu' && (
+        <a className="approve-strip" href={approveHref} role="status">
+          🔔 {toApprove.some((p) => (p.kind ?? 'shopping') === 'shopping') ? t('prop_title') : t('menu_prop_title')} ({toApprove.length}) →
         </a>
       )}
       <nav className="nav" aria-label={t('nav_aria')}>

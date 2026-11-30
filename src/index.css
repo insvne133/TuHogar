@@ -138,7 +138,7 @@ ol {
   right: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   height: calc(var(--nav-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface);
@@ -1261,4 +1261,145 @@ a.btn {
   align-items: center;
   justify-content: center;
   text-decoration: none;
+}
+
+/* ---------- Traduzione sotto il testo ---------- */
+.tr {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tr-line {
+  font-size: 0.86em;
+  color: var(--accent-text, var(--accent));
+  font-style: italic;
+}
+.mine .tr-line {
+  color: inherit;
+  opacity: 0.85;
+}
+.tr-link {
+  text-decoration: underline;
+  font-style: normal;
+}
+.tr-wait {
+  opacity: 0.5;
+}
+.menu-choices {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.menu-choices li {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+select.changed {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.sticky-bar {
+  position: sticky;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  z-index: 5;
+}
+@media (min-width: 900px) {
+  .sticky-bar {
+    bottom: 12px;
+  }
+}
+/* ---------- Calendario ---------- */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cal-wd {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.cal-day {
+  aspect-ratio: 1;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.cal-day.is-today {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.cal-day.has {
+  font-weight: 800;
+}
+.dots {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.cal-list-day h3 {
+  text-transform: capitalize;
+}
+/* ---------- Illustrazioni ---------- */
+.empty img {
+  width: 150px;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 24px;
+  box-shadow: var(--shadow-md);
+  margin: 0 auto 8px;
+  display: block;
+}
+.hero-img,
+.welcome-img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  display: block;
+  object-fit: cover;
+}
+.hero-img {
+  aspect-ratio: 12 / 5;
+}
+.welcome-img {
+  aspect-ratio: 3 / 2;
+  margin-bottom: 4px;
+}
+.support-img {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+}
+.empty {
+  background: var(--surface);
 }

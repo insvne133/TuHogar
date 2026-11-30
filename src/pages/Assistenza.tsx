@@ -1,16 +1,18 @@
 import { useI18n } from '../hooks';
 import { langName, type Key } from '../i18n';
 import { Section } from '../components/ui';
+import supportImg from '../assets/support.webp';
 
 /** Indirizzo dell'assistenza (scelto dal proprietario dell'app). */
 export const SUPPORT_EMAIL = 'insvne133@icloud.com';
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 const FAQ: [Key, Key][] = [
   ['faq1_q', 'faq1_a'],
   ['faq2_q', 'faq2_a'],
   ['faq3_q', 'faq3_a'],
   ['faq4_q', 'faq4_a'],
+  ['faq5_q', 'faq5_a'],
 ];
 
 export function Assistenza() {
@@ -22,9 +24,7 @@ export function Assistenza() {
   return (
     <div className="page">
       <section className="card support">
-        <span className="support-icon" aria-hidden="true">
-          🛟
-        </span>
+        <img className="support-img" src={supportImg} alt="" width={180} height={180} />
         <p>{t('support_text')}</p>
         <a className="btn primary wide" href={href}>
           {t('support_btn')}

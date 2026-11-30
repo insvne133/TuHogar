@@ -298,7 +298,7 @@ export const it = {
   ob_joining: 'Mi collego…',
   e_code_empty: 'Scrivi il codice invito.',
   e_code_wrong: 'Codice non valido: controllalo con chi te l’ha inviato.',
-  chat_shared: 'Ognuno legge i messaggi nella propria lingua con «Traduci».',
+  chat_shared: "Ognuno scrive nella sua lingua: sotto ogni messaggio compare la traduzione nella tua.",
 
   // oggi, proposte di spesa, commenti, assistenza
   nav_today: "Oggi",
@@ -353,8 +353,33 @@ export const it = {
   faq4_q: "Quanto costa?",
   faq4_a: "Niente: TuHogar è gratis.",
   more_title: "Altro",
-  translated_from: "tradotto da {l} · mostra originale",
+  translated_from: '{l} → {m}',
   show_translation: "mostra traduzione",
+
+  // menu condiviso, calendario
+  menu_prop_title: "Menu da approvare",
+  menu_propose: "📝 Proponi questo menu a tutti",
+  menu_repropose: "📝 Riproponi il menu modificato",
+  menu_changes: "{n} scelte da proporre",
+  menu_editing: "Stai modificando la proposta di {x}",
+  menu_cancel: "Annulla",
+  recipe_comments: "Commenti",
+  nav_calendar: "Calendario",
+  cal_page: "Calendario di casa",
+  cal_new: "+ Nuovo impegno",
+  cal_what: "Impegno",
+  cal_what_ph: "Es. Dentista, cena fuori, ospiti",
+  cal_time: "Ora (facoltativa)",
+  cal_all_day: "Tutto il giorno",
+  cal_empty: "Nessun impegno in questo mese.",
+  cal_mine: "Solo i miei",
+  e_cal_title: "Scrivi l’impegno.",
+  confirm_del_event: "Eliminare questo impegno?",
+  modal_new_event: "Nuovo impegno",
+  cal_hint: "Gli impegni di ognuno li vedono tutti: così sapete chi c’è e chi no.",
+  cal_who: "Di chi",
+  faq5_q: "Come funziona la traduzione?",
+  faq5_a: "Ognuno scrive nella sua lingua; sotto compare la traduzione per chi legge. Si usa il traduttore del browser o, se manca, il servizio gratuito MyMemory: il testo da tradurre viene inviato a quel servizio.",
 };
 
 export type Key = keyof typeof it;

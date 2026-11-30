@@ -5,7 +5,7 @@ import { en } from './en';
 import { fr } from './fr';
 import { de } from './de';
 import { pt } from './pt';
-import { LANGS, googleTranslateUrl, makeT, translateText } from './index';
+import { LANGS, chunks, googleTranslateUrl, makeT, translateText } from './index';
 
 const dicts = { es, en, fr, de, pt };
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
@@ -28,12 +28,27 @@ describe('traduzioni', () => {
   });
   test('il traduttore che non risponde non blocca: restituisce null dopo il tempo massimo', async () => {
     const g = globalThis as unknown as { Translator?: unknown };
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (() => Promise.reject(new Error('offline'))) as typeof fetch;
     g.Translator = { availability: () => new Promise(() => {}), create: () => new Promise(() => {}) };
     expect(await translateText('Ciao', 'it', 'es', 20)).toBeNull();
     g.Translator = { create: async () => ({ translate: async (s: string) => `[es] ${s}` }) };
     expect(await translateText('Ciao', 'it', 'es', 1000)).toBe('[es] Ciao');
     delete g.Translator;
-    expect(await translateText('Ciao', 'it', 'es')).toBeNull();
+    // Senza traduttore del browser usa il servizio gratuito
+    globalThis.fetch = (async () => new Response(JSON.stringify({ responseStatus: 200, responseData: { translatedText: 'Hola &amp; adiós' } }))) as typeof fetch;
+    expect(await translateText('Ciao e addio', 'it', 'es')).toBe('Hola & adiós');
+    // Quota finita: niente traduzione inventata
+    globalThis.fetch = (async () => new Response(JSON.stringify({ responseStatus: 429, responseData: { translatedText: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS' } }))) as typeof fetch;
+    expect(await translateText('Buonanotte', 'it', 'es')).toBeNull();
+    expect(await translateText('Uguale', 'it', 'it')).toBe('Uguale');
+    globalThis.fetch = realFetch;
+  });
+  test('i testi lunghi si dividono in pezzi senza perdere nulla', () => {
+    const long = Array.from({ length: 40 }, (_, i) => `Frase numero ${i}.`).join(' ');
+    const parts = chunks(long, 100);
+    expect(parts.every((p) => p.length <= 100)).toBe(true);
+    expect(parts.join(' ')).toBe(long);
   });
   test('link a Google Traduttore con lingue giuste', () => {
     const u = new URL(googleTranslateUrl('¿Cenamos?', 'es', 'it'));
