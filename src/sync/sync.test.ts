@@ -15,7 +15,7 @@ describe('sincronizzazione', () => {
     const s = createSeed();
     const shadow: Record<string, string> = {};
     const first = diffShadow(shadow, s);
-    expect(first.length).toBeGreaterThan(20);
+    expect(first.length).toBe(18); // 17 elementi di esempio + nome della casa
     expect(diffShadow(shadow, s)).toEqual([]);
   });
 

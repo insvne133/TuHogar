@@ -52,3 +52,10 @@ export function dueSoon(tasks: Task[], ref = today()): { overdue: Task[]; todayL
     todayList: active.filter((t) => t.due === ref),
   };
 }
+
+/** Compito creato da un altro nelle ultime 48 ore: mostra «Nuovo da …». */
+export function isNewFromOthers(t: Task, me: Id, now = Date.now()): boolean {
+  if (!t.createdBy || t.createdBy === me || t.completedAt) return false;
+  const age = now - new Date(t.createdAt).getTime();
+  return age >= 0 && age < 48 * 3_600_000;
+}

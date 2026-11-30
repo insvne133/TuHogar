@@ -20,6 +20,9 @@ export function migrate(s: AppState): AppState {
     ...s,
     members,
     messages: s.messages.map((m) => ({ ...m, lang: isLang(m.lang) ? m.lang : langOf.get(m.authorId) ?? 'it' })),
+    proposals: Array.isArray(s.proposals) ? s.proposals : [],
+    approvals: Array.isArray(s.approvals) ? s.approvals : [],
+    comments: Array.isArray(s.comments) ? s.comments : [],
     settings: { ...s.settings, onboarded: s.settings.onboarded ?? true },
   };
 }

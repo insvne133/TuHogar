@@ -10,10 +10,11 @@
   --on-accent: #120d18;
   --danger: #f07070;
   --ok: #55c98a;
-  --radius: 14px;
-  --nav-h: 64px;
+  --radius: 20px;
+  --nav-h: 68px;
+  --font-head: Nunito, ui-rounded, system-ui, sans-serif;
   color-scheme: dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
@@ -40,6 +41,8 @@ h2,
 h3 {
   margin: 0;
   line-height: 1.2;
+  font-family: var(--font-head);
+  font-weight: 800;
 }
 h2 {
   font-size: 1.15rem;
@@ -135,7 +138,7 @@ ol {
   right: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   height: calc(var(--nav-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface);
@@ -249,16 +252,17 @@ main:focus {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 12px 14px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .btn {
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 10px 16px;
-  min-height: 44px;
+  border-radius: 16px;
+  padding: 12px 20px;
+  min-height: 48px;
   cursor: pointer;
   background: var(--surface-2);
   color: var(--text);
@@ -273,6 +277,10 @@ main:focus {
 .btn.primary {
   background: var(--accent);
   color: var(--on-accent);
+  box-shadow: var(--shadow-glow);
+}
+.btn.primary:hover {
+  background: var(--accent-hover);
 }
 .btn.ghost {
   background: transparent;
@@ -1078,4 +1086,173 @@ a.tr-btn {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font-size: 1.2rem;
+}
+
+/* ---------- Oggi, proposte, commenti, assistenza ---------- */
+.hello h2 {
+  font-size: 1.5rem;
+}
+.proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 2px solid var(--accent);
+  background: linear-gradient(160deg, var(--accent-soft), var(--surface) 60%);
+}
+.proposal-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.proposal-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--accent);
+  font-size: 1.3rem;
+  flex: none;
+}
+.proposal h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.05rem;
+}
+.proposal-items {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.proposal-items li {
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.9rem;
+}
+.proposal-note {
+  font-style: italic;
+}
+.approvals {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.avatars {
+  display: flex;
+}
+.avatars .avatar {
+  margin-right: -8px;
+  border: 2px solid var(--surface);
+}
+.tag.big {
+  font-size: 0.9rem;
+  padding: 10px 14px;
+}
+.tag.new {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.btn.text {
+  background: none;
+  border: none;
+  color: var(--accent);
+  padding: 6px 8px;
+  min-height: 36px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.comment {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.comment-body {
+  background: var(--surface-2);
+  border-radius: 4px 14px 14px 14px;
+  padding: 6px 12px;
+  min-width: 0;
+}
+.comment-body p {
+  overflow-wrap: anywhere;
+}
+.comment-form {
+  display: flex;
+  gap: 8px;
+}
+.tr-note {
+  display: inline-block;
+  margin-left: 6px;
+  font: inherit;
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mine .tr-note {
+  color: inherit;
+}
+.approve-strip {
+  display: block;
+  margin: 10px 16px 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.more-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.more-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 110px;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+.more-link span {
+  font-size: 1.8rem;
+}
+.more-link:hover {
+  border-color: var(--accent);
+}
+.support {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  text-align: left;
+}
+.support-icon {
+  font-size: 2.4rem;
+}
+.faq summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 28px;
+}
+.faq p {
+  margin-top: 8px;
 }

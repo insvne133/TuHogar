@@ -2,7 +2,7 @@ import type { AppState } from '../types';
 import { migrate } from '../logic/persist';
 
 /** Raccolte condivise fra i telefoni. Tema, «Io sono» e promemoria restano di ogni dispositivo. */
-export const COLLECTIONS = ['members', 'tasks', 'shopping', 'pantry', 'recipes', 'plan', 'transactions', 'recurring', 'notes', 'messages'] as const;
+export const COLLECTIONS = ['members', 'tasks', 'shopping', 'pantry', 'recipes', 'plan', 'transactions', 'recurring', 'notes', 'messages', 'proposals', 'approvals', 'comments'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 export type Kind = Collection | 'meta';
 
@@ -101,5 +101,6 @@ export function applyItems(state: AppState, items: RemoteItem[]): AppState {
   }
   for (const k of touched) (next as unknown as Record<string, unknown[]>)[k] = [...mapOf(k).values()];
   if (touched.has('messages')) next.messages = [...next.messages].sort((a, b) => a.at.localeCompare(b.at));
+  if (touched.has('comments')) next.comments = [...next.comments].sort((a, b) => a.at.localeCompare(b.at));
   return migrate(next);
 }

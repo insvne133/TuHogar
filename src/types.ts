@@ -27,6 +27,8 @@ export interface Task {
   createdAt: string;
   completedAt: string | null;
   completedBy: Id | null;
+  createdBy?: Id | null; // chi l'ha creato (per «Nuovo da …»)
+  lang?: Lang; // lingua in cui è scritto
 }
 
 export interface ShopItem {
@@ -115,6 +117,44 @@ export interface Settings {
   onboarded: boolean;
 }
 
+export interface ProposalItem {
+  name: string;
+  qty: string;
+}
+
+/** Proposta di spesa: tutti la devono accettare; chi non è d'accordo la modifica e la ripropone. */
+export interface Proposal {
+  id: Id;
+  items: ProposalItem[];
+  estimate: number | null; // totale stimato in centesimi
+  note: string;
+  createdBy: Id;
+  createdAt: string;
+  version: number; // sale a ogni modifica: le approvazioni vecchie non valgono più
+  editedBy: Id | null;
+  editedAt: string | null;
+  status: 'open' | 'done' | 'withdrawn';
+  lang: Lang;
+}
+
+/** Un'approvazione per persona e versione (righe separate: due «Accetto» insieme non si sovrascrivono). */
+export interface Approval {
+  id: Id; // proposta:versione:persona
+  proposalId: Id;
+  version: number;
+  memberId: Id;
+  at: string;
+}
+
+export interface Comment {
+  id: Id;
+  proposalId: Id;
+  authorId: Id;
+  text: string;
+  lang: Lang;
+  at: string;
+}
+
 export interface AppState {
   version: 1;
   members: Member[];
@@ -127,5 +167,8 @@ export interface AppState {
   recurring: Recurring[];
   notes: Note[];
   messages: Message[];
+  proposals: Proposal[];
+  approvals: Approval[];
+  comments: Comment[];
   settings: Settings;
 }
