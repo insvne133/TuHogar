@@ -1,5 +1,7 @@
 # TuHogar
 
+**Apri l’app:** https://insvne133.github.io/TuHogar/ (si aggiorna da sola a ogni modifica di `main`).
+
 App web gratuita per chi vive insieme (coinquilini e coppie): compiti, spesa, menu con ricettario, soldi, blocco note e chat. Ognuno la usa nella propria lingua madre.
 
 Si installa dal browser come app (PWA): niente App Store, niente costi, funziona anche senza internet. I telefoni di casa si collegano con un **codice invito** e si aggiornano in tempo reale.
@@ -16,7 +18,7 @@ npm test           # test automatici
 npm run lint && npm run typecheck
 ```
 
-Per installarla sul telefono: aprire il sito → iPhone: Condividi → «Aggiungi alla schermata Home»; Android: menu ⋮ → «Installa app».
+Per installarla sul telefono: aprire https://insvne133.github.io/TuHogar/ → iPhone: Condividi → «Aggiungi alla schermata Home»; Android: menu ⋮ → «Installa app».
 
 ## Cosa fa
 
