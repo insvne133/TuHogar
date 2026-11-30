@@ -69,12 +69,11 @@ export function settle(bal: Map<Id, number>): Settlement[] {
   return out;
 }
 
-/** Crea i movimenti delle spese fisse fino al mese corrente compreso. */
-export function generateRecurring(
-  rec: Recurring[],
-  nowMonth: string,
-  newId: () => string,
-): { recurring: Recurring[]; created: Transaction[] } {
+/**
+ * Crea i movimenti delle spese fisse fino al mese corrente compreso.
+ * L'id è fisso (spesa fissa + mese): se due telefoni lo creano insieme, resta un solo movimento.
+ */
+export function generateRecurring(rec: Recurring[], nowMonth: string): { recurring: Recurring[]; created: Transaction[] } {
   const created: Transaction[] = [];
   const recurring = rec.map((r) => {
     let month = r.lastMonth ? addMonthKey(r.lastMonth, 1) : r.startMonth;
@@ -82,7 +81,7 @@ export function generateRecurring(
     let guard = 0;
     while (month <= nowMonth && guard < 120) {
       created.push({
-        id: newId(),
+        id: `${r.id}@${month}`,
         type: r.type,
         amount: r.amount,
         date: `${month}-${String(r.day).padStart(2, '0')}`,

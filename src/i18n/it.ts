@@ -219,7 +219,7 @@ export const it = {
   e_note_empty: 'La nota è vuota: scrivi un titolo o del testo.',
 
   // chat
-  chat_local: 'I messaggi per ora restano su questo dispositivo. Ognuno li legge nella propria lingua con «Traduci».',
+  chat_local: 'I messaggi per ora restano su questo dispositivo: per mandarli agli altri telefoni attiva «Casa condivisa» nelle Opzioni.',
   empty_chat: 'Nessun messaggio. Scrivi il primo!',
   who_writes: 'Chi scrive',
   message: 'Messaggio',
@@ -274,6 +274,31 @@ export const it = {
   e_backup_invalid: 'Il file non è un backup di TuHogar.',
   e_backup_unreadable: 'Il file non è leggibile: scegli il file .json esportato da TuHogar.',
   cal_name: 'TuHogar · {x}',
+
+  // condivisione fra telefoni
+  share_title: 'Casa condivisa',
+  share_text: 'Collega i telefoni di tutti: compiti, spesa, menu, soldi, note e chat si aggiornano in tempo reale. Gratis, senza email né password.',
+  share_start: '🔗 Condividi questa casa',
+  share_code: 'Codice invito',
+  share_hint: 'Chi entra apre TuHogar, sceglie «Ho un codice invito» e scrive questo codice (oppure apre il link dell’invito).',
+  share_send: '📨 Invia invito',
+  share_copied: 'Invito copiato: incollalo in un messaggio.',
+  share_invite_msg: 'Entra nella nostra casa su TuHogar con il codice {code}: {url}',
+  sync_ok: '✓ Sincronizzato',
+  sync_pending: '{n} modifiche in attesa di connessione',
+  sync_connecting: 'Collegamento…',
+  sync_error: 'Sincronizzazione non riuscita: riprovo da solo.',
+  share_leave: 'Scollega questo telefono',
+  confirm_leave: 'Scollegare questo telefono dalla casa condivisa? I dati restano qui ma non si aggiornano più.',
+  share_unavailable: 'La condivisione fra telefoni non è attiva in questa versione.',
+  e_share_failed: 'Non riesco a collegarmi. Controlla la connessione e riprova.',
+  ob_new_house: 'Crea una nuova casa',
+  ob_have_code: 'Ho un codice invito',
+  ob_code: 'Codice invito',
+  ob_joining: 'Mi collego…',
+  e_code_empty: 'Scrivi il codice invito.',
+  e_code_wrong: 'Codice non valido: controllalo con chi te l’ha inviato.',
+  chat_shared: 'Ognuno legge i messaggi nella propria lingua con «Traduci».',
 };
 
 export type Key = keyof typeof it;

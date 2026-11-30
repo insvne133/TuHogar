@@ -11,7 +11,7 @@ const MAX = 1000;
 type TrState = { status: 'loading' } | { status: 'fallback' } | { status: 'done'; text: string; showOriginal: boolean };
 
 export function Messaggi() {
-  const { state, update } = useStore();
+  const { state, update, sync } = useStore();
   const { t, lang, date } = useI18n();
   const { members, byId } = useMembers();
   const [text, setText] = useState('');
@@ -57,7 +57,7 @@ export function Messaggi() {
 
   return (
     <div className="page chat-page">
-      <p className="notice small">{t('chat_local')}</p>
+      <p className="notice small">{sync.inviteCode ? t('chat_shared') : t('chat_local')}</p>
       <div className="chat" aria-live="polite">
         {items.length === 0 ? (
           <Empty icon="💬">{t('empty_chat')}</Empty>
