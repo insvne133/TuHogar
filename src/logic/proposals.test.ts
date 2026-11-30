@@ -11,13 +11,14 @@ const items = [
   { name: 'Latte', qty: '2 l' },
   { name: 'Pane', qty: '' },
   { name: '  ', qty: '1' },
+  { name: 'latte', qty: '1 l' }, // doppione: entra una volta sola nella lista
 ];
 
 describe('proposte di spesa', () => {
   test('chi propone la accetta già; serve anche l’altro', () => {
     const s = propose(base(), { items, estimate: 1200, note: '' }, 'm-io', 'it', id);
     const p = openProposals(s)[0];
-    expect(p.items).toHaveLength(2); // la riga vuota sparisce
+    expect(p.items).toHaveLength(3); // la riga vuota sparisce
     expect(approvedBy(s, p)).toEqual(['m-io']);
     expect(waitingFor(s, p)).toEqual(['m-coinq']);
     expect(s.shopping).toHaveLength(0);

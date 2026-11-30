@@ -88,7 +88,13 @@ export function settleProposals(state: AppState): AppState {
     const listed = new Set(next.shopping.filter((s) => !s.checked).map((s) => normalizeName(s.name)));
     const add = p.items
       .map((it, i) => ({ id: `${p.id}:${p.version}:${i}`, name: it.name, qty: it.qty, aisle: guessAisle(it.name), checked: false }))
-      .filter((it) => !have.has(it.id) && !listed.has(normalizeName(it.name)));
+      .filter((it) => {
+        // Niente doppioni: né con la lista attuale né dentro la stessa proposta.
+        const key = normalizeName(it.name);
+        if (have.has(it.id) || listed.has(key)) return false;
+        listed.add(key);
+        return true;
+      });
     next = {
       ...next,
       shopping: [...next.shopping, ...add],

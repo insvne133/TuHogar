@@ -72,4 +72,12 @@ describe('sincronizzazione', () => {
     ]);
     expect(out.tasks).toEqual(s.tasks);
   });
+
+  test('un telefono con app vecchia non cancella i tipi di dati che non conosce', () => {
+    const s = createSeed();
+    const shadow: Record<string, string> = { 'futuro:x1': '{"id":"x1"}' };
+    const ops = diffShadow(shadow, s);
+    expect(ops.some((o) => o.kind === ('futuro' as never))).toBe(false);
+    expect(shadow['futuro:x1']).toBeDefined();
+  });
 });

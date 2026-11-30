@@ -23,6 +23,9 @@ export interface RemoteItem {
 
 export const keyOf = (kind: string, id: string) => `${kind}:${id}`;
 
+/** Tipi di dati che questa versione conosce. Gli altri (di versioni più nuove) non si toccano mai. */
+export const isKnownKind = (kind: string): kind is Kind => kind === 'meta' || (COLLECTIONS as readonly string[]).includes(kind);
+
 /** JSON con le chiavi in ordine: lo stesso oggetto dà sempre la stessa stringa (anche dopo il giro nel database). */
 export function canonical(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
@@ -59,8 +62,10 @@ export function diffShadow(shadow: Record<string, string>, state: AppState): Op[
     }
   }
   for (const key of Object.keys(shadow)) {
+    const i = key.indexOf(':');
+    // Mai cancellare ciò che questa versione non sa leggere (arriva da un'app più nuova).
+    if (!isKnownKind(key.slice(0, i))) continue;
     if (!now.has(key)) {
-      const i = key.indexOf(':');
       ops.push({ kind: key.slice(0, i) as Kind, id: key.slice(i + 1), data: null });
       delete shadow[key];
     }

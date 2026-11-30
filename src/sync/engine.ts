@@ -1,6 +1,6 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import type { AppState } from '../types';
-import { canonical, diffShadow, keyOf, type Op, type RemoteItem } from './diff';
+import { canonical, diffShadow, isKnownKind, keyOf, type Op, type RemoteItem } from './diff';
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -227,6 +227,7 @@ export class SyncEngine {
     const fresh: RemoteItem[] = [];
     for (const r of rows) {
       if (r.updated_at && (!this.cfg.lastPulled || r.updated_at > this.cfg.lastPulled)) this.cfg.lastPulled = r.updated_at;
+      if (!isKnownKind(r.kind)) continue; // tipo di un'app più nuova: lo ignoro senza toccarlo
       const key = keyOf(r.kind, r.id);
       if (this.outbox[key]) continue; // la mia modifica in attesa ha la precedenza
       const json = r.deleted ? undefined : canonical(r.data);
