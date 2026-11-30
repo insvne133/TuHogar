@@ -30,7 +30,8 @@ export function Messaggi() {
     const body = text.trim();
     if (!body) return setError('e_msg_empty');
     if (body.length > MAX) return setError('e_msg_long');
-    const who = byId.get(author);
+    // In una casa condivisa ogni telefono scrive solo a nome della sua persona.
+    const who = byId.get(sync.inviteCode ? state.settings.meId : author);
     if (!who) return setError('e_who');
     update((s) => ({ ...s, messages: [...s.messages, { id: newId(), authorId: who.id, text: body, lang: who.lang, at: new Date().toISOString() }] }));
     setText('');
@@ -99,7 +100,7 @@ export function Messaggi() {
         <div ref={end} />
       </div>
       <form className="chat-form" onSubmit={send} noValidate>
-        {members.length > 1 && (
+        {members.length > 1 && !sync.inviteCode && (
           <select aria-label={t('who_writes')} value={author} onChange={(e) => setAuthor(e.target.value)}>
             {members.map((m) => (
               <option key={m.id} value={m.id}>
