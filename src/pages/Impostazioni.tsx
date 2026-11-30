@@ -85,7 +85,8 @@ export function Impostazioni() {
 
   const sendInvite = async () => {
     if (!sync.inviteCode) return;
-    const url = `${location.origin}/?invito=${sync.inviteCode}`;
+    // Funziona sia in locale sia pubblicata in una sottocartella (es. /TuHogar/).
+    const url = `${location.origin}${import.meta.env.BASE_URL}?invito=${sync.inviteCode}`;
     const text = t('share_invite_msg', { code: sync.inviteCode, url });
     try {
       if (navigator.share) await navigator.share({ title: 'TuHogar', text });
