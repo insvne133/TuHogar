@@ -1,0 +1,123 @@
+import { useEffect, useState } from 'react';
+import { useStore } from './store';
+import { useI18n } from './hooks';
+import type { Key } from './i18n';
+import { applyTheme } from './theme';
+import { dueSoon } from './logic/tasks';
+import { today } from './logic/dates';
+import { Bacheca } from './pages/Bacheca';
+import { Spesa } from './pages/Spesa';
+import { Menu } from './pages/Menu';
+import { Soldi } from './pages/Soldi';
+import { Note } from './pages/Note';
+import { Messaggi } from './pages/Messaggi';
+import { Impostazioni } from './pages/Impostazioni';
+import { Benvenuto } from './pages/Benvenuto';
+
+const PAGES: { id: string; label: Key; icon: string; el: () => React.JSX.Element }[] = [
+  { id: 'compiti', label: 'nav_tasks', icon: '✅', el: Bacheca },
+  { id: 'spesa', label: 'nav_shopping', icon: '🛒', el: Spesa },
+  { id: 'menu', label: 'nav_menu', icon: '🍽', el: Menu },
+  { id: 'soldi', label: 'nav_money', icon: '💶', el: Soldi },
+  { id: 'note', label: 'nav_notes', icon: '🗒', el: Note },
+  { id: 'chat', label: 'nav_chat', icon: '💬', el: Messaggi },
+  { id: 'impostazioni', label: 'nav_settings', icon: '⚙️', el: Impostazioni },
+];
+
+const fromHash = () => PAGES.find((p) => p.id === location.hash.replace('#/', ''))?.id ?? 'compiti';
+const NOTIFIED_KEY = 'tuhogar:notified';
+
+export default function App() {
+  const { state, warning, dismissWarning } = useStore();
+  const { t, lang } = useI18n();
+  const [page, setPage] = useState(fromHash);
+  const [online, setOnline] = useState(() => navigator.onLine);
+
+  useEffect(() => {
+    applyTheme(state.settings.hue, state.settings.mode);
+  }, [state.settings.hue, state.settings.mode]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    const onHash = () => setPage(fromHash());
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+
+  // Promemoria: una notifica al giorno con i compiti di oggi e in ritardo.
+  useEffect(() => {
+    if (!state.settings.notifications || !('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+      if (localStorage.getItem(NOTIFIED_KEY) === today()) return;
+      const { overdue, todayList } = dueSoon(state.tasks);
+      if (overdue.length + todayList.length === 0) return;
+      const body = [...overdue, ...todayList]
+        .slice(0, 4)
+        .map((x) => `• ${x.title}`)
+        .join('\n');
+      new Notification(t('notif_title', { a: todayList.length, b: overdue.length }), { body, icon: '/icon.svg' });
+      localStorage.setItem(NOTIFIED_KEY, today());
+    } catch {
+      /* il browser può bloccare le notifiche: l'avviso resta comunque nella bacheca */
+    }
+  }, [state.settings.notifications, state.tasks, t]);
+
+  if (!state.settings.onboarded) return <Benvenuto />;
+
+  const current = PAGES.find((p) => p.id === page)!;
+  const Current = current.el;
+
+  return (
+    <div className="app">
+      <a className="skip" href="#main">
+        {t('skip')}
+      </a>
+      <header className="topbar">
+        <div className="brand">
+          <span className="logo" aria-hidden="true">
+            ⌂
+          </span>
+          <div>
+            <strong>TuHogar</strong>
+            <span className="muted small block">{state.settings.householdName}</span>
+          </div>
+        </div>
+        <h1 className="page-title">{t(current.label)}</h1>
+      </header>
+      {!online && (
+        <p className="offline" role="status">
+          {t('offline')}
+        </p>
+      )}
+      {warning && (
+        <p className="warning" role="alert">
+          {t(warning)}{' '}
+          <button className="btn ghost small" onClick={dismissWarning}>
+            {t('ok')}
+          </button>
+        </p>
+      )}
+      <nav className="nav" aria-label={t('nav_aria')}>
+        {PAGES.map((p) => (
+          <a key={p.id} href={`#/${p.id}`} className={page === p.id ? 'active' : ''} aria-current={page === p.id ? 'page' : undefined}>
+            <span aria-hidden="true">{p.icon}</span>
+            <span className="nav-label">{t(p.label)}</span>
+          </a>
+        ))}
+      </nav>
+      <main id="main" tabIndex={-1}>
+        <Current />
+      </main>
+    </div>
+  );
+}
