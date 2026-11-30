@@ -78,7 +78,7 @@ export default function App() {
         .slice(0, 4)
         .map((x) => `• ${x.title}`)
         .join('\n');
-      new Notification(t('notif_title', { a: todayList.length, b: overdue.length }), { body, icon: '/icon.svg' });
+      new Notification(t('notif_title', { a: todayList.length, b: overdue.length }), { body, icon: `${import.meta.env.BASE_URL}icon.svg` });
       localStorage.setItem(NOTIFIED_KEY, today());
     } catch {
       /* il browser può bloccare le notifiche: l'avviso resta comunque nella bacheca */
