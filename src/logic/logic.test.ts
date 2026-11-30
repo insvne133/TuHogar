@@ -69,9 +69,10 @@ describe('chi deve a chi', () => {
   });
   test('spese fisse: crea i mesi mancanti una sola volta', () => {
     const rec = [{ id: 'r', type: 'uscita' as const, amount: 50000, description: 'Affitto', category: 'rent' as const, day: 5, paidBy: 'a', split: ['a', 'b'], startMonth: '2026-09', lastMonth: '2026-09' }];
-    const first = generateRecurring(rec, '2026-11', id);
+    const first = generateRecurring(rec, '2026-11');
     expect(first.created.map((t) => t.date)).toEqual(['2026-10-05', '2026-11-05']);
-    expect(generateRecurring(first.recurring, '2026-11', id).created).toHaveLength(0);
+    expect(generateRecurring(first.recurring, '2026-11').created).toHaveLength(0);
+    expect(first.created.map((t) => t.id)).toEqual(['r@2026-10', 'r@2026-11']);
   });
 });
 

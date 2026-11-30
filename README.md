@@ -2,12 +2,13 @@
 
 App web gratuita per chi vive insieme (coinquilini e coppie): compiti, spesa, menu con ricettario, soldi, blocco note e chat. Ognuno la usa nella propria lingua madre.
 
-Si installa dal browser come app (PWA): niente App Store, niente costi, funziona anche senza internet.
+Si installa dal browser come app (PWA): niente App Store, niente costi, funziona anche senza internet. I telefoni di casa si collegano con un **codice invito** e si aggiornano in tempo reale.
 
 ## Avvio
 
 ```bash
 npm install
+cp .env.example .env.local   # indirizzo e chiave pubblica di Supabase (senza: niente condivisione)
 npm run dev        # sviluppo su http://localhost:5173
 npm run build      # versione da pubblicare in dist/
 npm run preview    # prova la versione pubblicata su http://localhost:4173
@@ -28,6 +29,7 @@ Per installarla sul telefono: aprire il sito → iPhone: Condividi → «Aggiung
 | Soldi | Entrate e uscite con data e categoria, **grafico del mese**, spese divise in parti uguali, **«chi deve quanto a chi»** con il minor numero di pagamenti, **spese fisse mensili** (affitto, bollette) create da sole ogni mese. |
 | Note | Blocco note con ricerca e note in evidenza. |
 | Chat | Messaggi fra inquilini. Ogni messaggio ricorda in che lingua è scritto: chi parla un’altra lingua preme **«Traduci»**. |
+| Casa condivisa | Opzioni → «Condividi questa casa» crea un codice invito (es. `7HLF-BXKM`) e un link da mandare. Chi lo riceve sceglie «Ho un codice invito», nome e lingua, e scarica tutta la casa. Compiti, spesa, menu, soldi, note e chat arrivano a tutti in tempo reale. «Scollega questo telefono» lo toglie dalla condivisione. |
 | Impostazioni | Tema **scuro** (predefinito) o chiaro, colore scelto con la **ruota della tonalità** (o colori rapidi); persone di casa con la loro lingua; «Io sono» per cambiare persona su un telefono condiviso; calendario, promemoria e backup. |
 
 ### Calendario Apple e Google
@@ -42,8 +44,9 @@ Per installarla sul telefono: aprire il sito → iPhone: Condividi → «Aggiung
 
 ## Cosa non fa (ancora)
 
-- **I dati restano sul dispositivo** (memoria del browser). Due telefoni diversi non si vedono a vicenda: per condividere la casa in tempo reale serve un servizio gratuito di sincronizzazione (per esempio Supabase, piano gratuito). È il prossimo passo.
-- Per lo stesso motivo la **chat** per ora funziona su un dispositivo condiviso.
+- Se due persone cambiano **la stessa cosa** nello stesso momento, vince l’ultima modifica (nessuna fusione).
+- Il **codice invito** non scade: chi lo conosce può entrare. Non c’è ancora un modo per togliere qualcuno dalla casa condivisa.
+- Senza internet le modifiche aspettano in coda e partono da sole al ritorno della connessione.
 - I **promemoria** arrivano quando si apre l’app (le notifiche con l’app chiusa richiedono il server).
 - Il **calendario** va dall’app al calendario, non al contrario.
 - Le ricette e i compiti di esempio sono in italiano: sono contenuti dell’utente, si possono modificare o cancellare.
@@ -53,6 +56,14 @@ Per installarla sul telefono: aprire il sito → iPhone: Condividi → «Aggiung
 - Al primo accesso la casella «Inizia con dati di esempio» carica ricette, compiti, spesa, movimenti e un messaggio in un’altra lingua.
 - Impostazioni → **Ricomincia da capo** cancella tutto e torna al primo accesso.
 - Impostazioni → **Esporta / Ripristina backup** salva o ricarica tutti i dati in un file `.json`.
+
+## Come funziona la condivisione
+
+- **Prima in locale:** l’app lavora sempre sui dati del telefono (`localStorage`); ogni modifica va in una coda che si svuota quando c’è rete; le modifiche degli altri arrivano con Supabase Realtime.
+- **Accesso anonimo** di Supabase: niente email né password; la sessione resta sul telefono.
+- **Database** (Supabase, tabelle `tuhogar_*`): una riga per ogni elemento (compito, ricetta, messaggio…). Le regole RLS fanno vedere a ogni telefono solo la propria casa. Lo SQL è in `supabase/migrations/`.
+- Restano di ogni telefono: tema, colore, «Io sono» e promemoria.
+- Le spese fisse mensili hanno un id fisso per mese, così due telefoni non le creano doppie.
 
 ## Mappa del progetto
 
@@ -71,6 +82,9 @@ src/
     money.ts           importi, saldi, «chi deve a chi», spese fisse
     ics.ts             file calendario e link Google Calendar
     persist.ts         controllo e aggiornamento dei dati salvati
+  sync/
+    diff.ts            cosa è cambiato, applicazione delle modifiche altrui (con test)
+    engine.ts          coda, invio, ricezione in tempo reale, codice invito
   pages/               una schermata per sezione
   components/          finestre, ruota della tonalità, elementi comuni
 ```

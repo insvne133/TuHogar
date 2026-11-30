@@ -20,7 +20,8 @@ function download(name: string, content: string, type: string) {
 }
 
 export function Impostazioni() {
-  const { state, update, reset, importData } = useStore();
+  const { state, update, reset, importData, sync } = useStore();
+  const [busy, setBusy] = useState(false);
   const { t, lang } = useI18n();
   const { settings, members } = state;
   const [newName, setNewName] = useState('');
@@ -71,6 +72,43 @@ export function Impostazioni() {
   const exportCalendar = () => {
     download(`tuhogar-${today()}.ics`, buildICS(state.tasks, state.recurring, members, t('cal_name', { x: settings.householdName })), 'text/calendar;charset=utf-8');
     ok('i_cal_done');
+  };
+
+  const startSharing = async () => {
+    if (busy) return; // doppio clic
+    setBusy(true);
+    const e = await sync.share();
+    setBusy(false);
+    if (e) err(e);
+    else setMsg(null);
+  };
+
+  const sendInvite = async () => {
+    if (!sync.inviteCode) return;
+    const url = `${location.origin}/?invito=${sync.inviteCode}`;
+    const text = t('share_invite_msg', { code: sync.inviteCode, url });
+    try {
+      if (navigator.share) await navigator.share({ title: 'TuHogar', text });
+      else {
+        await navigator.clipboard.writeText(text);
+        ok('share_copied');
+      }
+    } catch {
+      /* condivisione annullata dall'utente */
+    }
+  };
+
+  const syncLabel = () => {
+    switch (sync.status) {
+      case 'ok':
+        return t('sync_ok');
+      case 'pending':
+        return t('sync_pending', { n: sync.pending });
+      case 'error':
+        return t('sync_error');
+      default:
+        return t('sync_connecting');
+    }
   };
 
   const exportBackup = () => download(`tuhogar-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json');
@@ -151,6 +189,36 @@ export function Impostazioni() {
             {t('add')}
           </button>
         </form>
+      </Section>
+
+      <Section title={t('share_title')}>
+        {!sync.available ? (
+          <p className="muted small">{t('share_unavailable')}</p>
+        ) : !sync.inviteCode ? (
+          <>
+            <p className="muted small">{t('share_text')}</p>
+            <button className="btn primary" onClick={startSharing} disabled={busy}>
+              {busy ? t('ob_joining') : t('share_start')}
+            </button>
+          </>
+        ) : (
+          <div className="card share-card">
+            <span className={`sync-status ${sync.status}`} role="status">
+              {syncLabel()}
+            </span>
+            <span className="muted small">{t('share_code')}</span>
+            <strong className="invite-code">{sync.inviteCode.replace(/(.{4})/, '$1-')}</strong>
+            <p className="muted small">{t('share_hint')}</p>
+            <div className="btn-row">
+              <button className="btn primary" onClick={sendInvite}>
+                {t('share_send')}
+              </button>
+              <button className="btn ghost" onClick={() => confirm(t('confirm_leave')) && sync.leave()}>
+                {t('share_leave')}
+              </button>
+            </div>
+          </div>
+        )}
       </Section>
 
       <Section title={t('cal_title')}>

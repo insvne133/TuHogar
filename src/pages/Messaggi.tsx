@@ -11,7 +11,7 @@ const MAX = 1000;
 type TrState = { status: 'loading' } | { status: 'fallback' } | { status: 'done'; text: string; showOriginal: boolean };
 
 export function Messaggi() {
-  const { state, update } = useStore();
+  const { state, update, sync } = useStore();
   const { t, lang, date } = useI18n();
   const { members, byId } = useMembers();
   const [text, setText] = useState('');
@@ -30,7 +30,8 @@ export function Messaggi() {
     const body = text.trim();
     if (!body) return setError('e_msg_empty');
     if (body.length > MAX) return setError('e_msg_long');
-    const who = byId.get(author);
+    // In una casa condivisa ogni telefono scrive solo a nome della sua persona.
+    const who = byId.get(sync.inviteCode ? state.settings.meId : author);
     if (!who) return setError('e_who');
     update((s) => ({ ...s, messages: [...s.messages, { id: newId(), authorId: who.id, text: body, lang: who.lang, at: new Date().toISOString() }] }));
     setText('');
@@ -57,7 +58,7 @@ export function Messaggi() {
 
   return (
     <div className="page chat-page">
-      <p className="notice small">{t('chat_local')}</p>
+      <p className="notice small">{sync.inviteCode ? t('chat_shared') : t('chat_local')}</p>
       <div className="chat" aria-live="polite">
         {items.length === 0 ? (
           <Empty icon="💬">{t('empty_chat')}</Empty>
@@ -99,7 +100,7 @@ export function Messaggi() {
         <div ref={end} />
       </div>
       <form className="chat-form" onSubmit={send} noValidate>
-        {members.length > 1 && (
+        {members.length > 1 && !sync.inviteCode && (
           <select aria-label={t('who_writes')} value={author} onChange={(e) => setAuthor(e.target.value)}>
             {members.map((m) => (
               <option key={m.id} value={m.id}>

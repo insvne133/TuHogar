@@ -1041,3 +1041,41 @@ a.tr-btn {
 .chat-form input {
   flex: 1 1 auto;
 }
+
+/* ---------- Casa condivisa ---------- */
+.share-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.invite-code {
+  font-size: 1.8rem;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.sync-status {
+  align-self: flex-start;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.sync-status.ok {
+  color: var(--ok);
+}
+.sync-status.error {
+  color: var(--danger);
+}
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 1.2rem;
+}
